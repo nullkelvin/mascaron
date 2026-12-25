@@ -22,6 +22,8 @@ node_modules/
 /players/rust/**/target/
 /players/rust/**/Cargo.lock
 /tools/languages/.cache/
+/site/dist/
+/site/.cloudflare/
 # maker/build.sh writes these
 /maker/target/
 /maker/out/

@@ -22,6 +22,7 @@ Two rules keep this simple:
 | `spec` | The formats of [faces](../spec/masc-format.md) and [languages](../spec/lang-format.md), the movements as data, and the reference tests |
 | `players` | One [player](../players/readme.md) per language |
 | `faces` | A ready-made face to try |
+| `site` | The website, [mascaron.dev](https://mascaron.dev). [How it gets online](releasing.md#the-website) |
 | `tools` | Rebuild the movement data, the reference tests and the languages, and [release](releasing.md) a version |
 | `Package.swift` | The Swift package. Swift wants it at the top of a repository |
 

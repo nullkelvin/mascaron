@@ -63,6 +63,27 @@ The packages link to the repository and to mascaron.dev, so both should be onlin
    - [pub.dev](https://pub.dev/packages/mascaron/admin): for `mascaron` and `mascaron_maker`, *Automated publishing*, with the tag pattern `{{version}}`, and require the environment.
    - [npm](https://www.npmjs.com/package/mascaron/access): for `mascaron` and `mascaron-maker`, *Trusted Publisher*, and allow `npm publish`. Do this right before the second release: npm drops the setting if nothing is published within two days.
 
+## The website
+
+[mascaron.dev](https://mascaron.dev) is the folder `site`. After every change to it on `main`, [site.yml](../.github/workflows/site.yml) builds it and puts it online. The face, the web player and the languages on the page are the ones in this repository, so a change there updates the website too.
+
+```sh
+cd site && npm ci
+npm start           # look at it on http://localhost:8000
+npm run check       # what a pull request checks
+```
+
+The lists of languages and code samples are drawn by the page's script. After a change to them, run `site/prerender.py`: it says how at the top.
+
+Once, to let the workflow publish:
+
+1. In Cloudflare, under *Manage Account*, *Account API Tokens*, create a token from *Edit Cloudflare Workers*. Limit it to the zone `mascaron.dev`.
+2. In the settings of the repository, under *Environments*, make `website` and allow only the branch `main`. Add the token there as the secret `CLOUDFLARE_API_TOKEN`.
+3. Under *Secrets and variables*, *Actions*, *Variables*, add `CLOUDFLARE_ACCOUNT_ID`. Until it is there, the workflow only builds the site.
+4. Under *Actions*, *Site*, choose *Run workflow*.
+
+After the first release, take the line "Version 0.1.0 is on its way" out of `site/public/index.html`.
+
 ## If something fails
 
 Run the failed jobs again. The workflow leaves out what a registry has already. If the packages themselves are wrong, fix them and release the next number.

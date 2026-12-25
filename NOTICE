@@ -41,6 +41,12 @@ faces/windswept.masc was made from an AI-made portrait on StockCake, dedicated t
 
 --------------------------------------------------------------------------------
 
+The website in site/ uses the typeface Figtree, Copyright 2022 The Figtree Project Authors, SIL Open Font License 1.1:
+  site/public/fonts/OFL.txt
+Its pictures come from the same CC0 portrait as faces/windswept.masc.
+
+--------------------------------------------------------------------------------
+
 The English reading rules and word list, and the number words of every language, contain work from:
 
 ipa-dict, Copyright (c) 2016 dohliam, MIT License (the text of the licence is the same as above)

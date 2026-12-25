@@ -1,0 +1,17 @@
+{
+  "name": "mascaron-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "./build.sh",
+    "check": "npm run build && cf deploy dist --dry-run",
+    "start": "npm run build && python3 -m http.server 8000 --directory dist",
+    "deploy": "npm run build && cf deploy dist"
+  },
+  "devDependencies": {
+    "cf": "^1.4.0"
+  },
+  "engines": {
+    "node": ">=22.19"
+  }
+}
