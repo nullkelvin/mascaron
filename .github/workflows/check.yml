@@ -27,12 +27,6 @@ jobs:
       - run: uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -r requirements.txt pytest scipy
       - run: PYTHON=$PWD/.venv/bin/python maker/check.sh rust js python cpp csharp java dart
 
-  maker-on-a-mac:
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: maker/check.sh swift
-
   players:
     runs-on: ubuntu-latest
     steps:

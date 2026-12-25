@@ -1,0 +1,17 @@
+# Builds the Swift maker on a Mac, with the part that opens iPhone photos, which only exists there.
+# It stands alone because GitHub's Macs are often busy: a release and the other checks don't wait for it.
+name: Mac
+on:
+  push:
+    branches: [main]
+    paths: [maker/c/**, maker/swift/**, players/swift/**, Package.swift, .github/workflows/mac.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  swift:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: maker/check.sh swift

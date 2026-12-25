@@ -9,6 +9,8 @@ tools/release/pack.sh              # builds every package into dist/, uploads no
 git commit -am "Version 0.2.0" && git tag 0.2.0 && git push origin main 0.2.0
 ```
 
+On a Mac, also run `maker/check.sh swift` before a release. [mac.yml](../.github/workflows/mac.yml) does the same, but GitHub's Macs are often busy, so nothing waits for it.
+
 Swift and C++ need no registry: people get them straight from the tag. That is why the maker's C code is in git, although [build.sh](../maker/build.sh) writes it.
 
 ## Once: accounts
@@ -79,7 +81,7 @@ Once, to let the workflow publish:
 
 1. In Cloudflare, under *Manage Account*, *Account API Tokens*, create a token from *Edit Cloudflare Workers*. Limit it to the zone `mascaron.dev`.
 2. In the settings of the repository, under *Environments*, make `website` and allow only the branch `main`. Add the token there as the secret `CLOUDFLARE_API_TOKEN`.
-3. Under *Secrets and variables*, *Actions*, *Variables*, add `CLOUDFLARE_ACCOUNT_ID`. Until it is there, the workflow only builds the site.
+3. In the same environment, add the variable `CLOUDFLARE_ACCOUNT_ID`. It is in the address of your Cloudflare dashboard.
 4. Under *Actions*, *Site*, choose *Run workflow*.
 
 After the first release, take the line "Version 0.1.0 is on its way" out of `site/public/index.html`.

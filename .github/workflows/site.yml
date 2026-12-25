@@ -1,5 +1,5 @@
 # Puts site/ online at https://mascaron.dev after every change to it on main. A pull request only builds it.
-# It needs a token for Cloudflare: docs/releasing.md says how to set it up. Without it, publishing is left out.
+# It needs a token for Cloudflare: docs/releasing.md says how to set it up.
 name: Site
 on:
   push:
@@ -26,7 +26,7 @@ jobs:
 
   deploy:
     needs: build
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.CLOUDFLARE_ACCOUNT_ID != ''
+    if: github.repository == 'nullkelvin/mascaron' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     environment: { name: website, url: 'https://mascaron.dev' }
     concurrency: { group: website } # one after the other
@@ -37,10 +37,13 @@ jobs:
         with: { node-version: 24, cache: npm, cache-dependency-path: site/package-lock.json }
       - run: npm ci
       - run: npm run build && echo "$GITHUB_SHA" > dist/version.txt
-      - run: npx cf deploy dist --message "$GITHUB_SHA"
+      - run: |
+          [ -n "$CLOUDFLARE_API_TOKEN" ] || { echo "::error::The secret CLOUDFLARE_API_TOKEN is missing in the environment website"; exit 1; }
+          [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || { echo "::error::The variable CLOUDFLARE_ACCOUNT_ID is missing"; exit 1; }
+          npx cf deploy dist --message "$GITHUB_SHA"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
       - name: Wait until this version is online
         run: |
           for _ in $(seq 20); do
