@@ -1,0 +1,1 @@
+-keep class dev.mascaron.maker.Core { native <methods>; }

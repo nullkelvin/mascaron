@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <RootNamespace>Mascaron</RootNamespace>
+    <PackageId>Mascaron.Maker</PackageId>
+    <Description>Turn a portrait photo into an animated 3D face made of dots, for the Mascaron player. Runs on the device, with no native library.</Description>
+    <PackageTags>face avatar 3d portrait photo talking-head ai-agent animation</PackageTags>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Optimize>true</Optimize>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Core is the maker's Rust code as C#: maker/build.sh writes it -->
+    <EmbeddedResource Include="Core/maker.bin" LogicalName="maker.bin" />
+    <None Include="../../NOTICE" Pack="true" PackagePath="" />
+  </ItemGroup>
+  <Target Name="Core" BeforeTargets="CoreCompile" Condition="!Exists('Core/Core.cs')">
+    <Error Text="Run maker/build.sh first: it writes Core/Core.cs" />
+  </Target>
+</Project>

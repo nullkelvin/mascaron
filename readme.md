@@ -1,9 +1,9 @@
 # Mascaron
 
-Turn a portrait into an animated 3D face made of dots. One command turns a photo into one small `.masc` file, and thin players show it in JavaScript, Swift, Kotlin, Java, C#, Dart, Rust, Python and C++.
+Turn a portrait into an animated 3D face made of dots. The **maker** turns a photo into one small `.masc` file, and a **player** brings it to life. Both come for JavaScript, Swift, Kotlin, Java, C#, Dart, Rust, Python and C++.
 
 ```bash
-uvx --python 3.12 mascaron portrait.jpg --open
+uvx mascaron portrait.jpg --open
 ```
 
 [![A woman's face made of dots](docs/face.jpg)](https://mascaron.dev)
@@ -14,25 +14,89 @@ The face turns in 3D, blinks, smiles, laughs, talks in 42 languages and pulls fa
 
 In architecture, a mascaron is a decorative face.
 
-## Start
+## Install
 
-You need [uv](https://docs.astral.sh/uv/) (`brew install uv`):
+> **Version 0.1.0 is on its way.** The packages below aren't on the registries yet. Until then, run the maker straight from here, and copy a player from [players](players):
+>
+> ```bash
+> uvx --from git+https://github.com/nullkelvin/mascaron mascaron path/to/portrait.jpg --open
+> ```
+
+### 1. Make a face
+
+You need [uv](https://docs.astral.sh/uv/) (`brew install uv`). There is nothing else to install:
 
 ```bash
-uvx --python 3.12 mascaron path/to/portrait.jpg --open
+uvx mascaron path/to/portrait.jpg --open
 ```
 
-With pip, use Python 3.12 or 3.11: `pip install mascaron`, then `mascaron path/to/portrait.jpg --open`.
-
-Or from this project, with uv or one of those Python versions:
+With pip, on Python 3.9 or later:
 
 ```bash
-git clone https://github.com/nullkelvin/mascaron
-cd mascaron
-./mascaron path/to/portrait.jpg --open
+pip install mascaron
+mascaron path/to/portrait.jpg --open
 ```
 
-The first run downloads what it needs. After that it works offline and takes a few seconds per photo. Nothing is uploaded.
+No photo at hand? Skip this step and take the ready-made face [faces/windswept.masc](faces/windswept.masc).
+
+### 2. Add the player to your app
+
+| Language | Install | Ready-made for |
+|---|---|---|
+| JavaScript, TypeScript | `npm install mascaron` | any page, `<mascaron-face>` |
+| Swift | in Xcode, *Add Package Dependencies*: `https://github.com/nullkelvin/mascaron` | SwiftUI |
+| Kotlin | `implementation("dev.mascaron:mascaron-compose:0.1.0")` | Jetpack Compose. For Android views: `mascaron-android` |
+| Java | `implementation("dev.mascaron:mascaron-swing:0.1.0")` | Swing |
+| C# | `dotnet add package Mascaron.Wpf` | WPF, Unity |
+| Dart | `flutter pub add mascaron` | Flutter |
+| Rust | `cargo add mascaron mascaron-egui` | egui, iced, Slint |
+| Python | `pip install "mascaron-player[qt]"` | Qt |
+| C++ | copy [one header](players/cpp/mascaron.hpp) | Qt, or any pixel buffer |
+
+Then load the face and tell it what to do, here in JavaScript:
+
+```js
+import { load, Player } from 'mascaron';
+
+const player = new Player(await load('portrait.masc'), { mode: 'photo' });
+player.attach(document.querySelector('canvas'));
+player.express('smile');
+player.mime('Hello!', 'en');
+```
+
+[players/readme.md](players/readme.md) has the same for every language, all commands, and how to install without these toolkits. All players take the same commands and need no other packages (Python needs numpy). [spec/masc-format.md](spec/masc-format.md) describes the file.
+
+### 3. Make faces in your app
+
+Skip this if the faces are ready before your app ships. To let people use their own photo, add the maker too:
+
+| Language | Install |
+|---|---|
+| JavaScript, TypeScript | `npm install mascaron-maker` |
+| Swift | the same package as the player, product `MascaronMaker` |
+| Kotlin | `implementation("dev.mascaron:mascaron-maker-android:0.1.0")` |
+| Java | `implementation("dev.mascaron:mascaron-maker:0.1.0")` |
+| C# | `dotnet add package Mascaron.Maker` |
+| Dart | `flutter pub add mascaron_maker` |
+| Rust | `cargo add mascaron-maker` |
+| Python | `pip install mascaron` |
+| C++ | [with CMake](maker/readme.md#install), or copy [maker/c](maker/c) |
+
+In JavaScript, for example, in the browser or on a server:
+
+```js
+import { make } from 'mascaron-maker';
+import { read, Player } from 'mascaron';
+
+const face = await make(input.files[0], { eyes: 'blue' });
+const player = new Player(await read(face.masc));
+```
+
+It runs on the device, so the photo never leaves it. A face takes a few seconds. Every language makes the same file from the same photo, to the last byte. [maker/readme.md](maker/readme.md) has the code for each language, all options and what they need.
+
+## What the command gives you
+
+The first run downloads what it needs, about 20 MB. After that it works offline and takes a few seconds per photo. Nothing is uploaded.
 
 The result is a folder named after the photo, such as `portrait-face`:
 
@@ -43,30 +107,7 @@ The result is a folder named after the photo, such as `portrait-face`:
 | `face.json` | The data on its own, to draw the dots with something else |
 | `index.html` | A preview with buttons for every expression, the dot animations, talking and the colour modes. Open it by double-clicking. |
 
-## Use it in your language
-
-| Language | Ready-made for | Install |
-|---|---|---|
-| JavaScript, TypeScript | any page, `<mascaron-face>` | `npm install mascaron` |
-| Swift | SwiftUI | `https://github.com/nullkelvin/mascaron` in Xcode |
-| Kotlin | Jetpack Compose, Android views | `dev.mascaron:mascaron-compose`, or `mascaron-android` |
-| Java | Swing | `dev.mascaron:mascaron-swing` |
-| C# | WPF, Unity | `dotnet add package Mascaron.Wpf` |
-| Dart | Flutter | `flutter pub add mascaron` |
-| Rust | egui, iced, Slint | `cargo add mascaron mascaron-egui` |
-| Python | Qt | `pip install "mascaron-player[qt]"` |
-| C++ | Qt, or any pixel buffer | [one header](players/cpp/mascaron.hpp) |
-
-```swift
-let player = Player(try Face(contentsOf: url), mode: .photo)
-
-MascaronView(player)
-try player.mime("Hello!", "en")
-```
-
-Each player is a few files without dependencies (Python needs numpy), and all take the same commands. [players/readme.md](players/readme.md) shows how to start in each language, with and without these toolkits, and [spec/masc-format.md](spec/masc-format.md) describes the file.
-
-The sections below on pages, expressions, animations and talking are about `face.js`, which can do a little more: it draws with WebGL, follows the mouse by itself and lets you drag the head.
+The sections below on pages, expressions, animations and talking are about `face.js`. It can do a little more than the players: it draws with WebGL, follows the mouse by itself and lets you drag the head.
 
 ## Which photos work
 
@@ -101,7 +142,7 @@ It doesn't notice glasses, a hand or a mask, and would paint them onto the skin,
 
 ## Same photo, same file
 
-There is no chance and no AI service involved. The same photo and options give the same file, byte for byte, as long as the versions in `requirements.txt` stay the same. Another type of processor may round a few numbers differently.
+There is no chance and no AI service involved. The same photo and options give the same file, byte for byte, in every language, on Intel and ARM processors alike. [Tests](maker/test/expected.txt) hold every maker to that. An iPhone's HEIC photo is unpacked by another program first, so there a few numbers can differ.
 
 ## A face to try
 
@@ -111,9 +152,11 @@ There is no chance and no AI service involved. The same photo and options give t
 python3 -m http.server
 ```
 
-No photo at hand? `tests/head.jpg` is a computer-made head that you can try:
+To try the maker without a photo of your own, use the computer-made head `tests/head.jpg`. From this project, the maker also runs without installing it:
 
 ```bash
+git clone https://github.com/nullkelvin/mascaron
+cd mascaron
 ./mascaron tests/head.jpg --open
 ```
 
@@ -422,17 +465,19 @@ face.destroy();         // remove it and free the graphics memory
 
 ## How it works
 
-| Step | File in `src/mascaron` | What happens |
-|---|---|---|
-| 1 | `photo.py` | Reads the photo, finds the face and 478 landmarks on it (MediaPipe), and lays it upright at a standard size |
-| 2 | `outline.py`, `skin.py` | Moves the jaw line onto the jaw in the photo. Finds hair on the face by its thin lines and its sudden change of colour, then paints skin over it. Fixed rules, no trained model |
-| 3 | `expression.py` | Fits a 3D head with 50 kinds of face shape and 27 facial movements to the landmarks. That gives the angle and the photo's expression. |
-| 4 | `cheeks.py`, `front.py`, `surface.py` | Works out the light in the photo to find hollow cheeks. Turns a turned head to the front and completes its hidden side from the other one. Builds a smooth depth surface and spreads the dots, finer around eyes, brows and lips |
-| 5 | `rig.py`, `eyes.py` | Brings the face to rest, puts every dot on its line of sight so that the front view matches the photo, adds eyelids, full eyeballs, teeth and tongue, and ties every dot to control points that expressions move |
-| 6 | `masc.py` | Writes the `.masc` file: the face and all movement (`data/behaviour.json`) |
-| 7 | `pack.py` | Writes `face.js`: the face, the web version (`runtime/face.template.js`), the speech reader (`runtime/speech.js`) and English (`data/english.json`) |
+The maker is written once, in Rust, and [translated for the other languages](maker/readme.md#how-it-is-built).
 
-| To change | Edit |
+| Step | File in `maker/core/src` | What happens |
+|---|---|---|
+| 1 | `decode.rs`, `finder.rs`, `photo.rs` | Reads the photo, finds the face and 478 landmarks on it with three small networks from MediaPipe, and lays it upright at a standard size |
+| 2 | `outline.rs`, `skin.rs` | Moves the jaw line onto the jaw in the photo. Finds hair on the face by its thin lines and its sudden change of colour, then paints skin over it. Fixed rules, no trained model |
+| 3 | `expression.rs` | Fits a 3D head with 50 kinds of face shape and 27 facial movements to the landmarks. That gives the angle and the photo's expression. |
+| 4 | `cheeks.rs`, `front.rs`, `surface.rs` | Works out the light in the photo to find hollow cheeks. Turns a turned head to the front and completes its hidden side from the other one. Builds a smooth depth surface and spreads the dots, finer around eyes, brows and lips |
+| 5 | `rig.rs`, `eyes.rs` | Brings the face to rest, puts every dot on its line of sight so that the front view matches the photo, adds eyelids, full eyeballs, teeth and tongue, and ties every dot to control points that expressions move |
+| 6 | `masc.rs` | Writes the `.masc` file: the face and all movement (`spec/behaviour.json`) |
+| 7 | `src/mascaron/pack.py` | Only for the command: writes `face.js`: the face, the web version (`runtime/face.template.js`), the speech reader (`runtime/speech.js`) and English (`data/english.json`) |
+
+| To change | Edit in `src/mascaron` |
 |---|---|
 | Expressions and the Auto sequence | `EXPRESSIONS` and `TOUR` in `runtime/face.template.js` |
 | Mouth shapes | `VISEMES` in `runtime/speech.js` |
@@ -441,13 +486,13 @@ face.destroy();         // remove it and free the graphics memory
 
 After a change to movement or speech, run `tools/behaviour/all.sh`, so that `.masc` files and all players get it too. [docs/architecture.md](docs/architecture.md) explains how the parts fit together, and [docs/releasing.md](docs/releasing.md) how a version gets published.
 
-`data/library.npz` is a 0.5 MB extract of the ICT-FaceKit library. You only need `tools/build_library.py` to change it.
+`maker/tools/library/library.npz` is a 0.5 MB extract of the ICT-FaceKit library. You only need the `extract.py` next to it to change it.
 
 Run the tests with:
 
 ```bash
-uv run --no-project --python 3.12 --with-requirements requirements.txt --with pytest python -m pytest tests
-players/check.sh     # the players, in every language whose tools you have
+maker/check.sh       # the makers, in every language whose tools you have
+players/check.sh     # the players
 ```
 
 ### What it was tested on
@@ -481,4 +526,4 @@ Every face also contains work from other projects. Their notices are at the top 
 
 The other language files have a licence of their own, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), because they are based on Wiktionary. You can ship them with any product. Name the source, and share changes to the files themselves under the same licence.
 
-Mascaron also uses MediaPipe (Apache 2.0) to find faces. The sample face `faces/windswept.masc` comes from an AI-made portrait under CC0. The test picture `tests/head.jpg` is drawn from ICT-FaceKit's head model.
+The maker also contains the networks from MediaPipe (Apache 2.0) that find a face, and a few Rust libraries: [maker/NOTICE](maker/NOTICE). The sample face `faces/windswept.masc` comes from an AI-made portrait under CC0. The test picture `tests/head.jpg` is drawn from ICT-FaceKit's head model.

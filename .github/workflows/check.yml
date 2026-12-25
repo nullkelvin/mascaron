@@ -16,7 +16,22 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-      - run: uv run --no-project --python 3.12 --with-requirements requirements.txt --with pytest python -m pytest tests
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: 21 }
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with: { dotnet-version: 10.0.x }
+      - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
+      - run: maker/build.sh
+      - name: The WebAssembly file and the C code in git must be what the Rust code gives
+        run: git diff --exit-code --stat -- maker/c src/mascaron/data
+      - run: uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -r requirements.txt pytest scipy
+      - run: PYTHON=$PWD/.venv/bin/python maker/check.sh rust js python cpp csharp java dart
+
+  maker-on-a-mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: maker/check.sh swift
 
   players:
     runs-on: ubuntu-latest

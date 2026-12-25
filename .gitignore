@@ -19,5 +19,24 @@ node_modules/
 /players/rust/**/target/
 /players/rust/**/Cargo.lock
 /tools/languages/.cache/
+# maker/build.sh writes these
+/maker/target/
+/maker/out/
+/maker/core/target/
+/maker/js/mascaron_maker.wasm
+/maker/csharp/Mascaron.Maker/Core/
+/maker/java/src/main/translated/
+/maker/java/src/main/resources/
+/maker/android/src/main/resources/
+/maker/dart/src/
+/maker/dart/lib/src/web_maker.dart
+# and these come from building the packages
+/maker/csharp/*/bin/
+/maker/csharp/*/obj/
+/maker/java/build/
+/maker/android/build/
+/maker/android/.cxx/
+/maker/dart/.dart_tool/
+/maker/dart/pubspec.lock
 /dist/
 /build/

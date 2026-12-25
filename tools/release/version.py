@@ -24,6 +24,14 @@ FILES = {
     "players/rust/iced/Cargo.toml": [rf'^version = "{V}"', rf'^mascaron = {{ version = "{V}"'],
     "players/rust/slint/Cargo.toml": [rf'^version = "{V}"', rf'^mascaron = {{ version = "{V}"'],
     "players/cpp/CMakeLists.txt": [rf"VERSION {V} LANGUAGES", rf"GIT_TAG {V}"],
+    "maker/core/Cargo.toml": [rf'^version = "{V}"'],
+    "maker/Cargo.lock": [rf'^name = "mascaron-maker"\nversion = "{V}"', rf'^name = "mascaron-maker-wasm"\nversion = "{V}"'],
+    "maker/wasm/Cargo.toml": [rf'^version = "{V}"'],
+    "maker/js/package.json": [rf'"version": "{V}"'],
+    "maker/dart/pubspec.yaml": [rf"^version: {V}"],
+    "maker/c/CMakeLists.txt": [rf"VERSION {V} LANGUAGES", rf"GIT_TAG {V}"],
+    "maker/readme.md": [rf'dev\.mascaron:[a-z-]+:{V}"', rf"GIT_TAG {V}"],
+    "readme.md": [rf'dev\.mascaron:[a-z-]+:{V}"'],
     "players/readme.md": [rf'dev\.mascaron:[a-z-]+:{V}"', rf'from: "{V}"', rf"GIT_TAG {V}", rf"mascaron/{V}/players"],
 }
 
@@ -47,7 +55,7 @@ def main():
         if new:
             path.write_text(text)
     if new:
-        print(f"{', '.join(found)} -> {new}. Add a line to players/dart/CHANGELOG.md too.")
+        print(f"{', '.join(found)} -> {new}. Now run maker/build.sh, and add a line to players/dart/CHANGELOG.md and maker/dart/CHANGELOG.md.")
     elif len(found) > 1:
         sys.exit("The versions differ:\n" + "\n".join(f"  {v}: {', '.join(sorted(f))}" for v, f in found.items()))
     else:

@@ -1,0 +1,3 @@
+<Project>
+  <Import Project="../../players/csharp/Directory.Build.props" />
+</Project>

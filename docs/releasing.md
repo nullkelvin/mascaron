@@ -4,11 +4,12 @@ Every package has the same version. A tag with that number starts [release.yml](
 
 ```sh
 tools/release/version.py 0.2.0     # sets the version everywhere
+maker/build.sh                     # the maker for the other languages, from its Rust code
 tools/release/pack.sh              # builds every package into dist/, uploads nothing
 git commit -am "Version 0.2.0" && git tag 0.2.0 && git push origin main 0.2.0
 ```
 
-Swift and C++ need no registry: people get them straight from the tag.
+Swift and C++ need no registry: people get them straight from the tag. That is why the maker's C code is in git, although [build.sh](../maker/build.sh) writes it.
 
 ## Once: accounts
 
@@ -38,23 +39,29 @@ The packages link to the repository and to mascaron.dev, so both should be onlin
 1. By hand, for the three that need it:
 
    ```sh
-   (cd players/js && npm login && npm publish)
+   maker/build.sh
+
+   npm login
+   (cd players/js && npm publish)
+   (cd maker/js && npm publish)
 
    cargo login
    (cd players/rust && cargo publish)
    (cd players/rust/egui && cargo publish)
    (cd players/rust/iced && cargo publish)
+   (cd maker/core && cargo publish)
 
    (cd players/dart && flutter pub publish)
+   (cd maker/dart && flutter pub publish)
    ```
 
-2. Push the tag: `git tag 0.1.0 && git push origin 0.1.0`. The workflow sees what is there already and publishes the rest.
+2. Take the note "Version 0.1.0 is on its way" out of the [readme](../readme.md#install) and the same remark out of [maker/readme.md](../maker/readme.md#install), and push the tag: `git tag 0.1.0 && git push origin 0.1.0`. The workflow sees what is there already and publishes the rest.
 
 3. Let the workflow publish those three from the next version on. Owner, repository and workflow are the same as above, the environment is `release`:
 
-   - [crates.io](https://crates.io): in the settings of each of the three crates, *Trusted Publishing*.
-   - [pub.dev](https://pub.dev/packages/mascaron/admin): *Automated publishing*, with the tag pattern `{{version}}`, and require the environment.
-   - [npm](https://www.npmjs.com/package/mascaron/access): *Trusted Publisher*, and allow `npm publish`. Do this right before the second release: npm drops the setting if nothing is published within two days.
+   - [crates.io](https://crates.io): in the settings of each of the four crates, *Trusted Publishing*.
+   - [pub.dev](https://pub.dev/packages/mascaron/admin): for `mascaron` and `mascaron_maker`, *Automated publishing*, with the tag pattern `{{version}}`, and require the environment.
+   - [npm](https://www.npmjs.com/package/mascaron/access): for `mascaron` and `mascaron-maker`, *Trusted Publisher*, and allow `npm publish`. Do this right before the second release: npm drops the setting if nothing is published within two days.
 
 ## If something fails
 

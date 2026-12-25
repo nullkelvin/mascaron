@@ -1,0 +1,1 @@
+Movement shapes, teeth and tongue: ICT-FaceKit, (c) 2020 USC Institute for Creative Technologies, MIT License. English words: CMU Pronouncing Dictionary, (c) 1993-2015 Carnegie Mellon University, and ipa-dict, (c) 2016 dohliam, MIT License. Number words: CLDR, (c) 2004-2026 Unicode, Inc., Unicode License V3.

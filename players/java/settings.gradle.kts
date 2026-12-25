@@ -22,3 +22,5 @@ fun module(name: String, folder: String) {
 module("mascaron-swing", "swing")
 module("mascaron-android", "../android")
 module("mascaron-compose", "../android/compose")
+module("mascaron-maker", "../../maker/java")
+module("mascaron-maker-android", "../../maker/android")

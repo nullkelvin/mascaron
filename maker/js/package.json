@@ -1,0 +1,27 @@
+{
+  "name": "mascaron-maker",
+  "version": "0.1.0",
+  "description": "Turn a portrait photo into an animated 3D face made of dots, in the browser or in Node. The photo stays on the device.",
+  "type": "module",
+  "main": "mascaron-maker.js",
+  "types": "mascaron-maker.d.ts",
+  "exports": {
+    ".": { "types": "./mascaron-maker.d.ts", "default": "./mascaron-maker.js" },
+    "./mascaron_maker.wasm": "./mascaron_maker.wasm"
+  },
+  "bin": { "mascaron-maker": "cli.mjs" },
+  "files": ["mascaron-maker.js", "mascaron-maker.d.ts", "mascaron_maker.wasm", "cli.mjs", "NOTICE"],
+  "sideEffects": false,
+  "scripts": {
+    "prepack": "cp ../../src/mascaron/data/mascaron_maker.wasm ../../LICENSE ../NOTICE .",
+    "pretest": "npm run --silent prepack",
+    "test": "node test.mjs"
+  },
+  "engines": { "node": ">=18" },
+  "keywords": ["face", "avatar", "3d", "portrait", "photo", "talking-head", "ai-agent", "animation", "webassembly"],
+  "homepage": "https://mascaron.dev",
+  "repository": { "type": "git", "url": "git+https://github.com/nullkelvin/mascaron.git", "directory": "maker/js" },
+  "bugs": "https://github.com/nullkelvin/mascaron/issues",
+  "license": "Apache-2.0",
+  "publishConfig": { "access": "public" }
+}

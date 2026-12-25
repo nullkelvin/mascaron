@@ -17,12 +17,22 @@ waits() {
   esac
 }
 
-if waits npm https://registry.npmjs.org/mascaron "https://registry.npmjs.org/mascaron/$version"; then echo npm=true; fi
-if waits pub.dev https://pub.dev/api/packages/mascaron "https://pub.dev/api/packages/mascaron/versions/$version"; then echo dart=true; fi
+npm=
+for folder in players/js maker/js; do
+  name=mascaron; [ $folder = players/js ] || name=mascaron-maker
+  if waits "$name on npm" "https://registry.npmjs.org/$name" "https://registry.npmjs.org/$name/$version"; then npm="$npm $folder"; fi
+done
+echo "npm=${npm# }"
+if waits "mascaron on pub.dev" https://pub.dev/api/packages/mascaron "https://pub.dev/api/packages/mascaron/versions/$version"; then echo dart=true; fi
+if waits "mascaron_maker on pub.dev" https://pub.dev/api/packages/mascaron_maker "https://pub.dev/api/packages/mascaron_maker/versions/$version"; then echo dart_maker=true; fi
 crates=
-for folder in . egui iced; do
-  name=mascaron; [ $folder = . ] || name=mascaron-$folder
-  if waits "$name" "https://crates.io/api/v1/crates/$name" "https://crates.io/api/v1/crates/$name/$version"; then crates="$crates $folder"; fi
+for folder in players/rust players/rust/egui players/rust/iced maker/core; do
+  case $folder in players/rust) name=mascaron ;; maker/core) name=mascaron-maker ;; *) name=mascaron-${folder##*/} ;; esac
+  if waits "$name on crates.io" "https://crates.io/api/v1/crates/$name" "https://crates.io/api/v1/crates/$name/$version"; then crates="$crates $folder"; fi
 done
 echo "crates=${crates# }"
-if [ "$(status "https://repo1.maven.org/maven2/dev/mascaron/mascaron/$version/mascaron-$version.pom")" = 404 ]; then echo maven=true; else echo "Maven Central has $version already" >&2; fi
+case "$(status "https://repo1.maven.org/maven2/dev/mascaron/mascaron/$version/mascaron-$version.pom")" in
+  404) echo maven=true ;;
+  200) echo "Maven Central has $version already" >&2 ;;
+  *) echo "Maven Central doesn't answer, try again later" >&2; exit 1 ;;
+esac

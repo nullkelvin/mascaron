@@ -1,0 +1,14 @@
+[package]
+name = "mascaron-maker-wasm"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+publish = false
+
+[lib]
+name = "mascaron_maker"
+path = "src/lib.rs"
+crate-type = ["cdylib"]
+
+[dependencies]
+mascaron-maker = { path = "../core" }

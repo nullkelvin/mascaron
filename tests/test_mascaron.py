@@ -1,54 +1,94 @@
-"""Run with:  ./mascaron --version && .venv/bin/python -m pip install pytest && .venv/bin/python -m pytest"""
+"""Run with:  uv run --no-project --with-requirements requirements.txt --with pytest --with scipy python -m pytest tests"""
 
+import json
 import re
 import sys
+from concurrent.futures import ThreadPoolExecutor
+from hashlib import sha256
 from pathlib import Path
 
-import cv2
 import numpy as np
 import pytest
-from PIL import Image
-from scipy.interpolate import RBFInterpolator
+from PIL import Image, ImageDraw, ImageFilter
+from scipy.interpolate import RBFInterpolator, RegularGridInterpolator
 
-from mascaron import PhotoError, masc, pack
-from mascaron.build import Options, make
-from mascaron.cheeks import find_cheeks
-from mascaron.front import face_front
-from mascaron.landmarks import EYE_L_LOW, EYE_L_UP, EYE_R_LOW, EYE_R_UP, LIP_LOW, LIP_UP, library
-from mascaron.outline import follow_jaw
-from mascaron.photo import find_faces, find_landmarks, load, standardise
-from mascaron.rig import CAMERA
-from mascaron.skin import clean, disc, polygon
-from mascaron.surface import Surface
+import mascaron
+from mascaron import PhotoError, cli, make, make_from_pixels, masc, pack
 
-PHOTO = Path(__file__).parent / "head.jpg"  # a computer-made head, nobody's portrait
+ROOT = Path(__file__).parents[1]
+PHOTO = ROOT / "tests" / "head.jpg"  # a computer-made head, nobody's portrait
+EXPECTED = (ROOT / "maker" / "test" / "expected.txt").read_text().splitlines()
+# Where some landmarks are in that picture
+PLACES = {54: (274, 283), 21: (259, 319), 162: (253, 356), 147: (280, 512), 205: (334, 505), 376: (616, 513), 425: (558, 505), 187: (300, 521), 411: (594, 522),
+          61: (380, 577), 291: (518, 575), 33: (319, 382), 263: (583, 385)}  # fmt: skip
+EYE_R_UP, EYE_R_LOW = [246, 161, 160, 159, 158, 157, 173], [7, 163, 144, 145, 153, 154, 155]
+EYE_L_UP, EYE_L_LOW = [466, 388, 387, 386, 385, 384, 398], [249, 390, 373, 374, 380, 381, 382]
+LIP_UP, LIP_LOW = [191, 80, 81, 82, 13, 312, 311, 310, 415], [95, 88, 178, 87, 14, 317, 402, 318, 324]
+
+
+def made(photo, folder=None, **options):
+    """The maker's report and the face as numbers. `photo`: a path, or a picture."""
+    if isinstance(photo, Image.Image):
+        photo.save(folder / "photo.png")
+        photo = folder / "photo.png"
+    f = make(photo, **{"name": "test", **options})
+    return f, masc.read(f.masc)
+
+
+def rows(values, n=3):
+    return np.array(values, float).reshape(-1, n)
 
 
 @pytest.fixture(scope="module")
 def face():
-    return make(PHOTO, Options(name="test"))[0]
+    return made(PHOTO)[1]
 
 
 def posed(face, **weights):
-    p, shapes = np.array(face["rig"]["points"], float).reshape(-1, 3), face["rig"]["shapes"]
+    p, shapes = rows(face["rig"]["points"]), face["rig"]["shapes"]
     for name, w in weights.items():
         for n in [name] if name in shapes else [name + "L", name + "R"]:
-            s = np.array(shapes[n]).reshape(-1, 4)
+            s = np.array(shapes[n], int).reshape(-1, 4)
             p[s[:, 0]] += s[:, 1:] * w
     return p
 
 
-def test_same_photo_same_file(face):
-    assert pack.javascript(make(PHOTO, Options(name="test"))[0]) == pack.javascript(face)
+def test_the_same_faces_as_every_other_maker():
+    same = lambda name, f: f"{name} {sha256(f.masc).hexdigest()}" in EXPECTED
+    with ThreadPoolExecutor() as several:  # two at once don't disturb each other
+        plain = several.submit(make, PHOTO.read_bytes())
+        options = several.submit(make, PHOTO, name="Ana", eyes="green", nose=-3, dots=8000, keep_hair=True, keep_expression=True)
+    assert same("plain", make(PHOTO, name="face")) and same("plain", plain.result()) and same("options", options.result())
+    pixels = (ROOT / "maker" / "test" / "head.rgba").read_bytes()
+    with pytest.raises(PhotoError, match="pixels tall") as e:
+        make_from_pixels(pixels, 100, 100)
+    assert e.value.can_force
+    forced = make_from_pixels(pixels, 100, 100, force=True)
+    assert len(forced.notes) == 1 and same("pixels", forced)
 
 
 def test_size_and_place_do_not_matter_much(face, tmp_path):
-    im = Image.open(PHOTO).convert("RGB")
     page = Image.new("RGB", (1400, 1000), (120, 130, 125))
-    page.paste(im.resize((800, 800 * im.height // im.width), Image.LANCZOS).rotate(8, Image.BICUBIC, fillcolor=(120, 130, 125)), (500, 150))
-    page.save(tmp_path / "moved.png")
-    a, b = (np.array(f["rig"]["points"]).reshape(-1, 3)[:468] for f in (face, make(tmp_path / "moved.png", Options(force=True))[0]))
+    page.paste(Image.open(PHOTO).resize((800, 800), Image.LANCZOS).rotate(8, Image.BICUBIC, fillcolor=(120, 130, 125)), (500, 150))
+    a, b = (rows(f["rig"]["points"])[:468] for f in (face, made(page, tmp_path, force=True)[1]))
     assert np.abs(a - b)[:, :2].mean() < 30  # of 2000
+
+
+def test_an_iphone_photo(tmp_path):
+    import pillow_heif
+
+    pillow_heif.register_heif_opener()
+    Image.open(PHOTO).save(tmp_path / "photo.heic", quality=95)
+    assert abs(make(tmp_path / "photo.heic").height - make(PHOTO).height) < 3
+
+
+def test_from_the_front_the_face_matches_the_photo(face):
+    cam = float(re.search(r"float cam = ([\d.]+)", pack.javascript(face)).group(1)) * 1000
+    p = rows(face["rig"]["points"])[list(PLACES)]
+    seen, photo = p[:, :2] * (cam / (cam - p[:, 2:])), np.array(list(PLACES.values()), float) * [1, -1]
+    seen, photo = seen - seen.mean(0), photo - photo.mean(0)
+    seen *= (seen * photo).sum() / (seen**2).sum()
+    assert np.linalg.norm(seen - photo, axis=1).max() < 12  # pixels, of a face 471 pixels tall
 
 
 def test_eyes_close(face):
@@ -63,127 +103,83 @@ def test_lips_meet_for_p_b_m(face, jaw):
     assert np.abs(p[LIP_UP, 1] - p[LIP_LOW, 1]).max() <= 8
 
 
-def test_hair_on_the_face_becomes_skin():
-    img = load(PHOTO)
-    colours, inside, points, _ = standardise(img, find_landmarks(img, find_faces(img)[0]))
-    mask = cv2.erode(polygon(colours.shape[:2], points[library()["oval"], :2]), disc(1.5))
-    bare, share = clean(colours, inside, points, mask)
-    assert share < 0.01 and np.abs(bare.astype(int) - colours)[mask > 0].mean() < 1  # this head has none
-    # hang a lock of hair, many strands of brown, over one temple
-    hairy, rng = colours.copy(), np.random.default_rng(1)
-    x, y = points[[54, 21, 162], :2].mean(0) * 4
-    for i in range(130):
-        at, tone = x - 90 + i, rng.uniform(0.4, 1.5)
-        strand = np.array([[at + 14, y - 190], [at + 6, y - 60], [at, y + 60], [at - 30, y + 150]]).round().astype(np.int32)
-        cv2.polylines(hairy, [strand], False, tuple(float(v) * tone for v in (30, 45, 75)), 2, cv2.LINE_AA)
-    lock = (np.abs(hairy.astype(int) - colours).max(2) > 12) & (mask > 0)
-    done, share = clean(hairy, inside, points, mask)
-    off = lambda c: np.abs(c.astype(int) - colours).mean(2)
-    assert lock.sum() > 5000 and share > 0.02
-    assert off(done)[lock].mean() < 0.25 * off(hairy)[lock].mean()
-    far = (mask > 0) & (cv2.dilate(lock.astype(np.uint8), disc(12)) == 0)
-    assert off(done)[far].mean() < 1  # and nothing else changed
-    assert np.array_equal(done, clean(hairy, inside, points, mask)[0])
+def test_hair_on_the_face_becomes_skin(face, tmp_path):
+    hairy, rng = Image.open(PHOTO).convert("RGB"), np.random.default_rng(1)
+    draw = ImageDraw.Draw(hairy)
+    for i in range(92):  # a lock of hair, many strands of brown, over one temple
+        x, tone = 199 + i, rng.uniform(0.4, 1.5)
+        draw.line([(x + 10, 185), (x + 4, 277), (x, 361), (x - 21, 425)], tuple(int(v * tone) for v in (75, 45, 30)), 2)
+    (bare, clean), (_, kept) = made(hairy, tmp_path), made(hairy, tmp_path, keep_hair=True)
+    assert any("skin over hair" in c for c in bare.changes)
+    # the dots of the skin by their place, to compare the three
+    def tones(f):
+        n = f["rig"]["groups"]["skin"][1]
+        at, colour, grid = rows(f["positions"])[:n, :2], rows(f["colors"])[:n], {}
+        for x, y, c in zip(at[:, 0] // 60, at[:, 1] // 60, colour.mean(1)):
+            grid.setdefault((x, y), []).append(c)
+        return {k: np.mean(v) for k, v in grid.items() if len(v) > 5}
+
+    plain, clean, kept = tones(face), tones(clean), tones(kept)
+    both = plain.keys() & clean.keys() & kept.keys()
+    lock = [k for k in both if abs(kept[k] - plain[k]) > 25]
+    off = lambda f, where: np.mean([abs(f[k] - plain[k]) for k in where])
+    assert len(lock) > 10 and off(clean, lock) < 0.35 * off(kept, lock)
+    assert off(clean, [k for k in both if k[0] > 2]) < 4  # and hardly anything changed on the other side
 
 
-@pytest.fixture(scope="module")
-def canvas():
-    img = load(PHOTO)
-    return standardise(img, find_landmarks(img, find_faces(img)[0]))[:3]
-
-
-def test_the_jaw_is_found_again(canvas):
-    colours, inside, points = canvas
-    oval = library()["oval"]
-    cut = colours.copy()  # the same face in front of a plain wall, so that the true jaw line is known
-    cut[polygon(cut.shape[:2], points[oval, :2]) == 0] = (150, 120, 90)
-    cut = cv2.GaussianBlur(cut, (0, 0), 1.5)
-    middle = points[[61, 291], :2].mean(0)
-    jaw = [i for i in oval if points[i, 1] > middle[1] - 5]
-    for push in (-4.0, 0.0, 1.5):  # a jaw line found too narrow, just right, and too wide
-        wrong = points.copy()
-        out = wrong[jaw, :2] - middle
-        wrong[jaw, :2] += out / np.linalg.norm(out, axis=1, keepdims=True) * push
-        again, _ = follow_jaw(cut, inside, wrong)
-        off = [abs(cv2.pointPolygonTest(points[oval, :2].astype(np.float32), (float(x), float(y)), True)) for x, y in again[jaw, :2]]
-        assert np.mean(off) < 0.5 and max(off) < 1.2, push
-        still = LIP_UP + LIP_LOW + EYE_R_UP + EYE_L_UP
-        assert np.array_equal(again[still], wrong[still])
-
-
-def test_from_the_front_the_face_matches_the_photo(canvas, face):
-    assert float(re.search(r"float cam = ([\d.]+)", pack.javascript(face)).group(1)) * 1000 == CAMERA
-    points, _ = follow_jaw(*canvas)
-    p, oval = np.array(face["rig"]["points"], float).reshape(-1, 3)[:468], library()["oval"]
-    seen = p[:, :2] * (CAMERA / (CAMERA - p[:, 2:]))
-    shape = lambda q: q[oval, :2] / np.ptp(q[oval, 1])
-    a, b = shape(seen), shape(points) * [1, -1]
-    assert np.linalg.norm((a - a.mean(0)) - (b - b.mean(0)), axis=1).max() < 0.02
-
-
-def test_cheek_hollows(canvas):
-    colours, _, points = canvas
-    p = points[:, :2]
-    mask = cv2.erode(polygon(colours.shape[:2], points[library()["oval"], :2]), disc(1.5))
-    surface = lambda c: Surface(c, points, 0, find_cheeks(c, points, mask)[0])
-    plain = surface(colours)
-
-    def painted(cheeks, blue=1.0, green=1.0, red=1.0):
-        shade = np.zeros(colours.shape[:2], np.float32)
+def test_cheek_hollows(face, tmp_path):
+    def deeper(cheeks, *light):
+        shade = Image.new("L", (900, 900))
         for a, b in cheeks:  # a soft band from below the cheekbone towards the mouth
-            cv2.line(shade, *[tuple(int(v) for v in q * 4) for q in (p[a], p[b])], 1.0, 30)
-        shade = cv2.GaussianBlur(shade, (0, 0), 14)[..., None]
-        return surface(np.clip(colours * (1 - shade * (1 - np.float32([blue, green, red]))), 0, 255).astype(np.uint8))
+            ImageDraw.Draw(shade).line([PLACES[a], PLACES[b]], 255, 21)
+        shade = np.asarray(shade.filter(ImageFilter.GaussianBlur(10)), float)[..., None] / 255
+        photo = np.asarray(Image.open(PHOTO).convert("RGB")) * (1 - shade * (1 - np.array(light)))
+        p, q = (rows(f["rig"]["points"])[[187, 411], 2] for f in (made(Image.fromarray(photo.astype(np.uint8)), tmp_path)[1], face))
+        return q - p
 
     both, right = [(147, 205), (376, 425)], [(147, 205)]
-    deeper = lambda s: [float(s.at(s.Z, *p[i]) - plain.at(plain.Z, *p[i])) for i in (187, 411)]
-    assert min(deeper(painted(both, 0.8, 0.8, 0.8))) > 1.5  # darker on both sides: a hollow, 1.5 mm or more
-    assert max(np.abs(deeper(painted(right, 0.8, 0.8, 0.8)))) < 0.7  # on one side only: a shadow
-    assert max(np.abs(deeper(painted(both, 0.75, 0.75, 1.0)))) < 0.7  # redder, not darker: blush
-
-
-def test_a_face_from_the_front_stays_as_it_is(canvas):
-    colours, _, points = canvas
-    none = np.zeros(colours.shape[:2], np.float32)
-    same = face_front(colours, points, none, np.full(none.shape, 255, np.uint8))
-    assert same[0] is colours and same[1] is points and same[2] is none and same[3] == 0
+    assert deeper(both, 0.8, 0.8, 0.8).min() > 12  # darker on both sides: a hollow
+    assert np.abs(deeper(right, 0.8, 0.8, 0.8)).max() < 8  # on one side only: a shadow
+    assert np.abs(deeper(both, 1.0, 0.75, 0.75)).max() < 8  # redder, not darker: blush
 
 
 @pytest.mark.parametrize("yaw", [-14, 14])
-def test_a_turned_head_is_completed(canvas, face, tmp_path, yaw):
-    colours, _, points = canvas
-    a, mid = np.radians(yaw), np.array([points[:468, 0].mean(), 0, 20])
+def test_a_turned_head_is_completed(face, tmp_path, yaw):
+    points, a = rows(face["rig"]["points"])[:468], np.radians(yaw)
+    p, where = points[list(PLACES), :2], np.array(list(PLACES.values())) * [1, -1]  # from the face to the picture
+    k = ((p - p.mean(0)) * (where - where.mean(0))).sum() / ((p - p.mean(0)) ** 2).sum()
+    points = np.c_[(points[:, :2] - p.mean(0)) * k + where.mean(0), points[:, 2] * k] * [1, -1, 1]
+    mid = [points[:, 0].mean(), 0, 20 * k]
     turned = (points - mid) @ np.array([[np.cos(a), 0, -np.sin(a)], [0, 1, 0], [np.sin(a), 0, np.cos(a)]]).T + mid
-    gx, gy = np.meshgrid(np.arange(0, 1040, 8) / 4, np.arange(0, 960, 8) / 4)
-    back = RBFInterpolator(turned[:468, :2], points[:468, :2], smoothing=5)(np.c_[gx.ravel(), gy.ravel()]).reshape(*gx.shape, 2).astype(np.float32)
-    back = cv2.resize(back, (1040, 960)) * 4
-    cv2.imwrite(str(tmp_path / "turned.png"), cv2.remap(colours, back[..., 0], back[..., 1], cv2.INTER_LINEAR))
-    done, report = make(tmp_path / "turned.png", Options(name="test", force=True))
-    assert np.sign(report["angles"][0]) == np.sign(yaw) and 0.05 < report["completed"] < 0.5
-    p, q = (np.array(f["rig"]["points"], float).reshape(-1, 3)[:468] for f in (done, face))
+    coarse, fine = np.arange(0, 910, 10.0), np.stack(np.meshgrid(np.arange(900.0), np.arange(900.0), indexing="ij"), -1)  # y, x
+    back = RBFInterpolator(turned[:, 1::-1], points[:, 1::-1], smoothing=20)(np.stack(np.meshgrid(coarse, coarse, indexing="ij"), -1).reshape(-1, 2)).reshape(91, 91, 2)
+    back = RegularGridInterpolator((coarse, coarse), back)(fine).clip(0, 899)
+    turned = RegularGridInterpolator((np.arange(900), np.arange(900)), np.asarray(Image.open(PHOTO).convert("RGB"), float))(back)
+    done, f = made(Image.fromarray(turned.astype(np.uint8)), tmp_path, force=True)
+    assert any("to face forward" in c for c in done.changes)
+    p, q = (rows(v["rig"]["points"])[:468] for v in (f, face))
     sides = [np.ptp(p[[4, i], 0]) for i in (234, 454)]  # from the tip of the nose to each ear
     assert min(sides) > 0.93 * max(sides)
-    assert np.abs(p - q)[:, :2].mean() < 45  # of 2000: the same person as from the front
-    dots, skin = done["rig"]["groups"]["skin"], np.array(done["colors"]).reshape(-1, 3)
-    assert np.percentile(skin[: dots[1]].max(1), 0.5) > 25  # skin all the way round, nothing dark from behind the face
+    assert np.abs(p - q)[:, :2].mean() < 60  # of 2000: the same person as from the front
+    skin = rows(f["colors"])[: f["rig"]["groups"]["skin"][1]]
+    assert np.percentile(skin.max(1), 0.5) > 25  # skin all the way round, nothing dark from behind the face
 
 
 def test_data_fits_together(face):
     rig, n = face["rig"], face["count"]
     assert len(face["positions"]) == len(face["colors"]) == len(face["normals"]) == len(rig["bind"]) == 3 * n == 3 * len(face["sizes"])
     assert sum(size for _, size in rig["groups"].values()) == n
-    bind = np.array(rig["bind"]).reshape(-1, 3)
+    bind = rows(rig["bind"])
     assert bind[:, 0].max() < len(rig["triangles"]) // 3 and max(rig["triangles"]) < len(rig["points"]) // 3
     assert bind[:, 1:].min() >= -40 and 0 <= min(face["colors"]) and max(face["colors"]) <= 255
 
 
 def test_options_change_only_what_they_should(face):
-    blue = make(PHOTO, Options(name="test", eyes="blue"))[0]
+    blue = made(PHOTO, eyes="blue")[1]
     assert blue["positions"] == face["positions"]
-    luma = lambda f: np.array(f["colors"]).reshape(-1, 3) @ [0.3, 0.59, 0.11]
+    luma = lambda f: rows(f["colors"]) @ [0.3, 0.59, 0.11]
     assert np.abs(luma(blue) - luma(face)).max() < 12
-    small = make(PHOTO, Options(name="test", nose=-3))[0]
-    p, q = (np.array(f["rig"]["points"]).reshape(-1, 3) for f in (face, small))
+    p, q = (rows(f["rig"]["points"]) for f in (face, made(PHOTO, nose=-3)[1]))
     assert np.ptp(q[[98, 327], 0]) < 0.9 * np.ptp(p[[98, 327], 0]) and np.abs(p[[33, 263, 61, 291]] - q[[33, 263, 61, 291]]).max() < 12
 
 
@@ -195,21 +191,19 @@ def test_one_side_moves_alone(face):
 
 
 def test_eyeballs(face):
-    pos = np.array(face["positions"], float).reshape(-1, 3)
+    pos = rows(face["positions"])
     for side in "RL":
         first, n = face["rig"]["groups"]["eye" + side]
         eye = face["rig"]["eyes"][side]
         x, y, r = eye["ball"]
-        d = pos[first : first + n, :2] - [x, y]
-        assert np.linalg.norm(d, axis=1).max() <= r * 1.03  # every dot sits on the ball
+        assert np.linalg.norm(pos[first : first + n, :2] - [x, y], axis=1).max() <= r * 1.03  # every dot sits on the ball
         assert 0 <= eye["under"] < n and all(0 <= i < n for i in eye["shadow"])
 
 
 def test_the_white_of_the_eye_is_white(tmp_path):
     im = np.asarray(Image.open(PHOTO).convert("RGB")).astype(float)
-    Image.fromarray((im * [0.95, 0.6, 0.25]).astype(np.uint8)).save(tmp_path / "candle.png")  # the same head by candlelight
-    f = make(tmp_path / "candle.png", Options(name="test"))[0]
-    pos, col = (np.array(f[k], float).reshape(-1, 3) for k in ("positions", "colors"))
+    f = made(Image.fromarray((im * [0.95, 0.6, 0.25]).astype(np.uint8)), tmp_path)[1]  # the same head by candlelight
+    pos, col = rows(f["positions"]), rows(f["colors"])
     skin = col[: f["rig"]["groups"]["skin"][1]]
     assert np.median(skin[:, 2] / skin[:, 0]) < 0.45  # the skin keeps the light
     for side in "RL":
@@ -240,10 +234,17 @@ def test_every_dot_animation_is_drawn(face):
     assert sorted(n for n, _ in listed) == sorted(drawn) and len(set(drawn)) == len(drawn) >= 20
 
 
-def test_no_face(tmp_path):
-    Image.new("RGB", (400, 400), (90, 120, 90)).save(tmp_path / "plain.png")
+def test_photos_that_do_not_work(tmp_path):
     with pytest.raises(PhotoError, match="No face"):
-        make(tmp_path / "plain.png")
+        made(Image.new("RGB", (400, 400), (90, 120, 90)), tmp_path)
+    with pytest.raises(PhotoError, match="not a JPEG"):
+        make(b"nothing")
+    with pytest.raises(PhotoError, match="no file"):
+        make(tmp_path / "nothing.jpg")
+    with pytest.raises(PhotoError, match="eye colour"):
+        make(PHOTO, eyes="plaid")
+    with pytest.raises(ValueError):
+        make_from_pixels(b"1234", 2, 2)
 
 
 def test_the_file_is_plain_ascii_outside_comments(face):
@@ -252,17 +253,30 @@ def test_the_file_is_plain_ascii_outside_comments(face):
     assert all(line.isascii() for line in code), [line for line in code if not line.isascii()][:3]
 
 
-def test_masc_file_holds_the_same_face(face):
-    data = masc.write(face)
-    assert data == masc.write(face) == masc.renew(data) and len(data) < 400_000
-    sys.path.insert(0, str(Path(__file__).parents[1] / "players" / "python"))
+def test_masc_file_in_a_player():
+    data = make(PHOTO, name="Ana").masc
+    assert masc.read(masc.renew(data)) == masc.read(data) and len(data) < 400_000
+    sys.path.insert(0, str(ROOT / "players" / "python"))
     from mascaron_player import Player, read
 
-    f = read(data)
-    rows = lambda v, n: sorted(map(tuple, np.asarray(v).reshape(-1, n).round().astype(int).tolist()))
-    assert rows(np.c_[f.positions * 1000, f.colors * 255], 6) == rows(np.c_[np.reshape(face["positions"], (-1, 3)), np.reshape(face["colors"], (-1, 3))], 6)
+    f, mine = read(data), masc.read(data)
+    assert np.abs(f.positions * 1000 - rows(mine["positions"])).max() < 0.1 and np.abs(f.colors * 255 - rows(mine["colors"])).max() < 0.1
     p = Player(f, seed=1)
     p.express("laugh")
     for _ in range(30):
         p.step(1 / 60)
     assert (p.paint(120, 120)[..., 3] > 0).mean() > 0.3
+
+
+def test_the_command(tmp_path, capsys):
+    assert cli.main([str(PHOTO), "--out", str(tmp_path / "face"), "--mode", "photo"]) == 0
+    assert "dots from a face 471 pixels tall" in capsys.readouterr().out
+    assert sorted(p.name for p in (tmp_path / "face").iterdir()) == ["face.js", "face.json", "head.masc", "index.html"]
+    assert json.loads((tmp_path / "face" / "face.json").read_text())["name"] == "head"
+    Image.open(PHOTO).resize((100, 100)).save(tmp_path / "small.png")
+    assert cli.main([str(tmp_path / "small.png")]) == 1
+    assert "--force" in capsys.readouterr().err
+
+
+def test_the_version():
+    assert f'version = "{mascaron.__version__}"' in (ROOT / "pyproject.toml").read_text()

@@ -1,0 +1,24 @@
+[package]
+name = "mascaron-maker"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+description = "Turn a portrait photo into an animated 3D face made of dots"
+license = "Apache-2.0"
+repository = "https://github.com/nullkelvin/mascaron"
+homepage = "https://mascaron.dev"
+readme = "readme.md"
+keywords = ["avatar", "face", "animation", "photo", "3d"]
+categories = ["graphics", "multimedia::images", "wasm"]
+include = ["src/**/*.rs", "data/*", "examples/*.rs", "readme.md", "LICENSE", "NOTICE"]
+
+[dependencies]
+# without their default features, so that every machine does the same sums
+image-webp = "0.2.5"
+libm = { version = "0.2.16", default-features = false }
+miniz_oxide = { version = "0.9", default-features = false, features = ["with-alloc"] }
+png = "0.18.1"
+zune-jpeg = { version = "0.5.19", default-features = false, features = ["std"] }
+
+[dev-dependencies]
+sha2 = "0.10"

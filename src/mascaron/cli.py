@@ -8,7 +8,7 @@ import time
 import webbrowser
 from pathlib import Path
 
-from . import PhotoError, __version__
+from . import __version__
 
 USUAL = 14000  # dots on a face when nothing else is asked for
 
@@ -31,52 +31,25 @@ def main(argv=None):
     p.add_argument("--version", action="version", version=f"mascaron {__version__}")
     a = p.parse_args(argv)
 
-    if not 4000 <= a.dots <= 60000:
-        p.error("--dots must be between 4000 and 60000")
-    if not -6 <= a.nose <= 6:
-        p.error("--nose must be between -6 and 6")
-    from .rig import eye_colour
-
-    if a.eyes:
-        try:
-            eye_colour(a.eyes.lower())
-        except ValueError as e:
-            p.error(str(e))
     from . import masc, pack
-    from .build import Options, make
+    from .maker import PhotoError, make
 
     began = time.time()
     stem = re.sub(r"[^\w-]+", "-", a.photo.stem).strip("-").lower() or "face"
-    options = Options(name=a.name or stem, face=a.face, eyes=a.eyes and a.eyes.lower(), nose=a.nose, density=a.dots / USUAL,
-                      keep_hair=a.keep_hair, keep_expression=a.keep_expression, force=a.force)  # fmt: skip
     try:
-        data, report = make(a.photo, options)
+        face = make(a.photo, name=a.name or stem, face=a.face, eyes=a.eyes, nose=a.nose, dots=a.dots, keep_hair=a.keep_hair, keep_expression=a.keep_expression, force=a.force)
     except PhotoError as e:
-        print(f"mascaron: {e}", file=sys.stderr)
+        print(f"mascaron: {e}{' Add --force to try anyway.' if e.can_force else ''}", file=sys.stderr)
         return 1
-    out = a.out or Path(f"{stem}-face")
+    data, out = masc.read(face.masc), a.out or Path(f"{stem}-face")
     out.mkdir(parents=True, exist_ok=True)
-    (out / f"{stem}.masc").write_bytes(masc.write(data))
-    (out / "face.js").write_text(pack.javascript(data), encoding="utf-8", newline="\n")
-    (out / "face.json").write_text(json.dumps(data, separators=(",", ":")), encoding="utf-8", newline="\n")
-    (out / "index.html").write_text(pack.preview(data, a.mode), encoding="utf-8", newline="\n")
-
-    done = []
-    if abs(report["angles"][0]) > 3:
-        done.append(f"turned it {abs(report['angles'][0]):.0f} degrees to face forward")
-    if report["expression"]:
-        smile = max(report["expression"].get("mouthSmile_L", 0), report["expression"].get("mouthSmile_R", 0))
-        if smile > 0.2:
-            done.append("took out the smile")
-        elif max(report["expression"].values()) > 0.15:
-            done.append("closed the mouth")
-    if report["hair"] > 0.01 and not a.keep_hair:
-        done.append(f"painted skin over hair ({report['hair'] * 100:.0f}% of the face)")
-    if report["covered"] < 0.995:
-        done.append(f"filled in the {100 - report['covered'] * 100:.0f}% that the photo cuts off")
-    print(f"{data['count']} dots from a face {report['face_height']:.0f} pixels tall" + (": " + ", ".join(done) if done else "") + ".")
-    for w in report["warnings"]:
-        print(f"Note: {w}")
+    face.save(out / f"{stem}.masc")
+    texts = {"face.js": pack.javascript(data), "face.json": json.dumps(data, separators=(",", ":")), "index.html": pack.preview(data, a.mode)}
+    for name, text in texts.items():
+        (out / name).write_bytes(text.encode())
+    print(f"{face.dots} dots from a face {face.height} pixels tall" + (": " + ", ".join(face.changes) if face.changes else "") + ".")
+    for note in face.notes:
+        print("Note: " + note.replace('The option "face" picks another.', "Pick another with --face 2."))
     print(f"Saved in {out}  ({time.time() - began:.0f} s)")
     if a.open:
         webbrowser.open((out / "index.html").resolve().as_uri())

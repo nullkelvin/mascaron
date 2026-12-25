@@ -11,28 +11,36 @@ mkdir -p "$dist"
 
 have() { if command -v "$1" >/dev/null 2>&1; then echo "== $2"; else echo "== $2: skipped, $1 isn't installed"; return 1; fi; }
 
-npm_package() { (cd players/js && npm pack --silent --pack-destination "$dist"); }
+# The makers for C#, Java and Dart are translated from Rust, and aren't in git
+made() { [ -f maker/java/src/main/translated/dev/mascaron/maker/Core.java ] || maker/build.sh; }
+
+npm_packages() { for p in players/js maker/js; do (cd "$p" && npm pack --silent --pack-destination "$dist"); done; }
 python_packages() {
   for p in . players/python; do uv build --quiet "$p" --out-dir "$dist"; done
   uvx --quiet twine check --strict "$dist"/*.whl "$dist"/*.tar.gz
 }
 csharp_packages() {
-  for p in Mascaron Mascaron.Wpf; do dotnet pack "players/csharp/$p" --configuration Release --output "$dist" --nologo --verbosity quiet; done
+  made
+  for p in players/csharp/Mascaron players/csharp/Mascaron.Wpf maker/csharp/Mascaron.Maker; do dotnet pack "$p" --configuration Release --output "$dist" --nologo --verbosity quiet; done
 }
-java_packages() { players/java/gradlew --project-dir players/java --quiet -Dmaven.repo.local="$dist/maven" build publishToMavenLocal; }
-dart_package() { (cd players/dart && flutter pub get >/dev/null && flutter analyze --no-fatal-infos && flutter pub publish --dry-run); }
+java_packages() { made && players/java/gradlew --project-dir players/java --quiet -Dmaven.repo.local="$dist/maven" build publishToMavenLocal; }
+dart_packages() {
+  made
+  for p in players/dart maker/dart; do (cd "$p" && flutter pub get >/dev/null && flutter analyze --no-fatal-infos && flutter pub publish --dry-run) || return 1; done
+}
 rust_packages() {
   # The views take the player from this folder, because the registry may not have this version yet
   for p in . egui iced; do (cd "players/rust/$p" && cargo package --quiet --allow-dirty --config "patch.crates-io.mascaron.path='$root/players/rust'"); done
+  (cd maker/core && cargo package --quiet --allow-dirty)
 }
 
 for w in ${*:-npm python csharp java dart rust}; do
   case $w in
-    npm) if have npm npm; then npm_package; fi ;;
+    npm) if have npm npm; then npm_packages; fi ;;
     python) if have uv Python; then python_packages; fi ;;
     csharp) if have dotnet 'C#'; then csharp_packages; fi ;;
     java) if have java 'Java and Android'; then java_packages; fi ;;
-    dart) if have flutter Dart; then dart_package; fi ;;
+    dart) if have flutter Dart; then dart_packages; fi ;;
     rust) if have cargo Rust; then rust_packages; fi ;;
     *) echo "Unknown: $w"; exit 1 ;;
   esac

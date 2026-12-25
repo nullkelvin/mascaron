@@ -1,10 +1,9 @@
 # Architecture
 
-A **maker** turns a photo into one small `.masc` file. **Players** in nine languages load that file, move the face and draw it.
+A **maker** turns a photo into one small `.masc` file. A **player** loads that file, moves the face and draws it. Both come for nine languages. The `mascaron` command is the Python maker, and also writes `face.js`, a face and its player in one file for a web page.
 
 ```
-photo ──> maker (Python) ──> ana.masc ──> player in your language ──> canvas, view, picture
-                         └─> face.js, one file for a web page
+photo ──> maker in your language ──> ana.masc ──> player in your language ──> canvas, view, picture
 ```
 
 Two rules keep this simple:
@@ -16,13 +15,14 @@ Two rules keep this simple:
 
 | Folder | What |
 |---|---|
-| `src/mascaron` | The maker, step by step in the [readme](../readme.md#how-it-works) |
+| `maker` | The [maker](../maker/readme.md): `core` in Rust, and a package for each language |
+| `src/mascaron` | The Python package and the command |
 | `src/mascaron/runtime` | The web version that goes into every `face.js`. The movements are written here |
 | `languages` | One small file per [language](../languages/readme.md) that `mime()` can read, and their test results |
 | `spec` | The formats of [faces](../spec/masc-format.md) and [languages](../spec/lang-format.md), the movements as data, and the reference tests |
 | `players` | One [player](../players/readme.md) per language |
 | `faces` | A ready-made face to try |
-| `tools` | Rebuild the movement data, the reference tests, the languages and the shape library, and [release](releasing.md) a version |
+| `tools` | Rebuild the movement data, the reference tests and the languages, and [release](releasing.md) a version |
 | `Package.swift` | The Swift package. Swift wants it at the top of a repository |
 
 ## The file
@@ -59,15 +59,23 @@ The players paint pixels themselves instead of using the graphics card. The pict
 
 **What keeps them equal:** blinks and small movements come from one random generator with a seed, so every language makes the same choices. `spec/tests/moments.json` holds a 52-second script with 124 moments, `pictures.json` 57 pictures. `players/check.sh` runs every player against both.
 
+## The maker
+
+The maker is the opposite of the players: it is big, runs once per photo, and needs no window. So there is one, in Rust, for everybody.
+
+- **The same file everywhere.** The maker does its own sines, roots and random numbers, reads photos with the same code, and never lets a processor merge two steps into one. So every language can be tested against the same bytes, and a face doesn't depend on where it was made.
+- **No native libraries to ship, where that hurts.** `maker/tools/translate.py` turns the compiled WebAssembly into plain C, C# and Java. An app builds them like its own code. JavaScript and Python run the WebAssembly file itself.
+- **Its own small network runner** instead of MediaPipe or a machine learning library. It reads the three face networks of MediaPipe, 2.8 MB, and knows only the 15 kinds of steps in them.
+- **Nothing else changes in the photo's path.** The languages only pass bytes in and out, and options as lines of `name=value`.
+
 ## Adding a movement
 
 1. Write it in `src/mascaron/runtime`: expressions, small movements and dot animations in `face.template.js`, mouth shapes in `speech.js`. How a language is read is made by `tools/languages`.
-2. Run `tools/behaviour/all.sh`. It needs Node, and once `npm install` in `tools/behaviour`. It turns the movements into data, and rebuilds the sample face and the reference tests.
-3. Run `players/check.sh`. No player needs a change.
+2. Run `tools/behaviour/all.sh`. It needs Node, Python and Rust, and once `npm install` in `tools/behaviour`. It turns the movements into data, and rebuilds the maker, the sample face and the reference tests.
+3. Run `maker/check.sh` and put the new sums into `maker/test/expected.txt`. Run `players/check.sh`. No player needs a change.
 
 Faces that you made earlier keep their old movements. `mascaron.masc.renew(data)` puts the new ones into an existing `.masc` file.
 
 ## Still open
 
 - The packages aren't published yet: [how to](releasing.md).
-- The maker needs MediaPipe 0.10.21, which has no version for Python 3.13 or later. Running its two model files directly would remove that limit.

@@ -1,0 +1,5 @@
+# Written by maker/build.sh: no need to show them in changes
+maker/c/mascaron_maker.c linguist-generated -diff
+maker/c/mascaron_maker_data.h linguist-generated -diff
+*.wasm binary
+gradlew text eol=lf

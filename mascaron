@@ -12,13 +12,13 @@ stamp="$home/.venv/installed"
 if ! cmp -s "$home/requirements.txt" "$stamp" 2>/dev/null; then
   echo "Setting up (first time only)..." >&2
   if command -v uv >/dev/null; then
-    uv venv --quiet --allow-existing --python 3.12 "$home/.venv"
+    uv venv --quiet --allow-existing --python ">=3.9" "$home/.venv"
     uv pip install --quiet --python "$python" -r "$home/requirements.txt"
   else
     base=""
-    for p in python3.12 python3.11; do command -v "$p" >/dev/null && base="$p" && break; done
+    for p in python3 python; do "$p" -c 'import sys; sys.exit(sys.version_info < (3, 9))' 2>/dev/null && base="$p" && break; done
     if [ -z "$base" ]; then
-      echo "Mascaron needs Python 3.12 or 3.11, or uv. On a Mac: brew install uv" >&2
+      echo "Mascaron needs Python 3.9 or later, or uv. On a Mac: brew install uv" >&2
       exit 1
     fi
     "$base" -m venv "$home/.venv"

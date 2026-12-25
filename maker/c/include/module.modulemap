@@ -1,0 +1,4 @@
+module CMascaronMaker {
+	header "mascaron_maker.h"
+	export *
+}

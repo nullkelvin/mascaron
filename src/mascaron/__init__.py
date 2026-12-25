@@ -1,7 +1,12 @@
-"""Mascaron: turn a portrait into an animated 3D face made of dots."""
+"""Mascaron: turn a portrait photo into an animated 3D face made of dots.
+
+    import mascaron
+
+    face = mascaron.make("portrait.jpg", eyes="blue")
+    face.save("ana.masc")
+"""
+
+from .maker import Face, PhotoError, make, make_from_pixels
 
 __version__ = "0.1.0"
-
-
-class PhotoError(Exception):
-    """The photo can't be turned into a face; the message says why."""
+__all__ = ["Face", "PhotoError", "make", "make_from_pixels"]

@@ -39,7 +39,7 @@ FetchContent_MakeAvailable(mascaron)
 target_link_libraries(app PRIVATE mascaron::mascaron)
 ```
 
-No face yet? Take [faces/windswept.masc](../faces/windswept.masc).
+No face yet? Take [faces/windswept.masc](../faces/windswept.masc). To make faces from photos in your app, there is a [maker](../maker/readme.md) for each of these languages.
 
 ## Start
 
