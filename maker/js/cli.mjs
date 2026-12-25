@@ -26,10 +26,9 @@ try {
 } catch (e) { console.error(`${e.message}\n\n${HELP}`); process.exit(2); }
 const { values: { help, ...values }, positionals: [photo, out] } = given;
 if (help || !photo) { console.log(HELP); process.exit(help ? 0 : 2); }
-const stem = basename(photo, extname(photo));
+const file = out || `${basename(photo, extname(photo))}.masc`;
 try {
-  const face = await make(photo, { name: stem, ...Object.fromEntries(Object.entries(values).map(([k, v]) => [k.replace(/-(.)/, (_, c) => c.toUpperCase()), v])) });
-  const file = out || `${stem}.masc`;
+  const face = await make(photo, { name: basename(file, extname(file)), ...Object.fromEntries(Object.entries(values).map(([k, v]) => [k.replace(/-(.)/, (_, c) => c.toUpperCase()), v])) });
   await writeFile(file, face.masc);
   console.log(`${face.dots} dots from a face ${face.height} pixels tall${face.changes.length ? `: ${face.changes.join(', ')}` : ''}.`);
   for (const note of face.notes) console.log(`Note: ${note}`);

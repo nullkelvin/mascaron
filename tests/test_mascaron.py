@@ -1,11 +1,12 @@
 """Run with:  uv run --no-project --with-requirements requirements.txt --with pytest --with scipy python -m pytest tests"""
 
-import json
 import re
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 from pathlib import Path
+from urllib.parse import urlparse
+from urllib.request import url2pathname
 
 import numpy as np
 import pytest
@@ -268,14 +269,25 @@ def test_masc_file_in_a_player():
     assert (p.paint(120, 120)[..., 3] > 0).mean() > 0.3
 
 
-def test_the_command(tmp_path, capsys):
-    assert cli.main([str(PHOTO), "--out", str(tmp_path / "face"), "--mode", "photo"]) == 0
+def test_the_command(tmp_path, capsys, monkeypatch):
+    shown = []
+    monkeypatch.setattr(cli.webbrowser, "open", shown.append)
+    monkeypatch.chdir(tmp_path)
+    files = lambda: sorted(p.name for p in tmp_path.iterdir())
+    assert cli.main([str(PHOTO)]) == 0 and files() == ["head.masc"] and not shown  # one file, nothing else
     assert "dots from a face 471 pixels tall" in capsys.readouterr().out
-    assert sorted(p.name for p in (tmp_path / "face").iterdir()) == ["face.js", "face.json", "head.masc", "index.html"]
-    assert json.loads((tmp_path / "face" / "face.json").read_text())["name"] == "head"
-    Image.open(PHOTO).resize((100, 100)).save(tmp_path / "small.png")
-    assert cli.main([str(tmp_path / "small.png")]) == 1
-    assert "--force" in capsys.readouterr().err
+    assert masc.read(Path("head.masc").read_bytes())["name"] == "head"
+
+    assert cli.main([str(PHOTO), "-o", "faces/ana", "--mode", "photo", "--open", "--js"]) == 0
+    assert files() == ["faces", "head.masc"] and sorted(p.name for p in Path("faces").iterdir()) == ["ana.js", "ana.masc"]
+    page = Path(url2pathname(urlparse(shown.pop()).path)).read_text(encoding="utf-8")
+    assert "{{" not in page and page.count("</script>") == 2 and pack.javascript(masc.read(Path("faces/ana.masc").read_bytes()))[-200:] in page
+
+    assert cli.main(["head.masc"]) == 0 and len(shown) == 1 and files() == ["faces", "head.masc"]  # a face is shown
+    Path("bad.masc").write_bytes(b"nothing")
+    assert cli.main(["bad.masc"]) == 1 and "damaged" in capsys.readouterr().err
+    Image.open(PHOTO).resize((100, 100)).save("small.png")
+    assert cli.main(["small.png"]) == 1 and "--force" in capsys.readouterr().err
 
 
 def test_the_version():

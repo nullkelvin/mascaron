@@ -6,7 +6,7 @@
  * http://www.apache.org/licenses/LICENSE-2.0. That licence doesn't cover the face itself.
  *
  *   <div data-mascaron style="height:600px"></div>
- *   <script src="face.js"></script>
+ *   <script src="portrait.js"></script>
  *
  * or by hand:
  *   const face = Mascaron.mount(document.querySelector('#box'), { mode: 'photo', expression: 'smile' });

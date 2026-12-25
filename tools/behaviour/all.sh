@@ -1,6 +1,6 @@
 #!/bin/sh
 # Rebuilds the movement data, the maker, the movement in the sample face, and the reference tests. Needs Node, Python and Rust.
-# After a change to the face shapes themselves, give it a face.json that the new maker made.
+# After a change to the face shapes themselves, give it a .masc file that the new maker made.
 set -e
 cd "$(dirname "$0")/../.."
 python=${PYTHON:-python3}

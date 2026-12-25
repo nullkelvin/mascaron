@@ -13,13 +13,9 @@ pip install mascaron
 mascaron portrait.jpg --open
 ```
 
-Everything runs on your computer, and nothing is uploaded. The result is a folder with:
+The result is `portrait.masc`: the face and all its movement in one small file. `--open` also shows it in your browser, with buttons for everything the face can do. `mascaron portrait.masc` shows it again later.
 
-| File | What it is |
-|---|---|
-| `portrait.masc` | The face and all its movement in one small file |
-| `face.js` | The same for a web page, with nothing to install |
-| `index.html` | A preview with buttons for everything the face can do |
+Everything runs on your computer, and nothing is uploaded.
 
 ## From Python
 

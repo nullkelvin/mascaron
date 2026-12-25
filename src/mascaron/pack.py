@@ -1,4 +1,4 @@
-"""Join the viewer, the speech reader and a face's data into one JavaScript file."""
+"""Join the web player, the speech reader and a face's data: into one JavaScript file, or into the page that --open shows."""
 
 import json
 import re
@@ -58,4 +58,4 @@ def preview(data, mode):
     page = page.replace("{{GROUND}}", ground).replace("{{MODE}}", mode)
     if mode != "mono":
         page = page.replace('data-m="mono" aria-pressed="true"', 'data-m="mono" aria-pressed="false"').replace(f'data-m="{mode}" aria-pressed="false"', f'data-m="{mode}" aria-pressed="true"')
-    return page
+    return page.replace("{{FACE}}", javascript(data).replace("</script", "<\\/script"))

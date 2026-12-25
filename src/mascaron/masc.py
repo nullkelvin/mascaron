@@ -43,7 +43,7 @@ def _numbers(part):
 
 
 def read(data):
-    """A face as plain numbers, the way face.js and face.json hold it."""
+    """A face as plain numbers, the way the web player holds it."""
     parts = dict(_parts(data))
     meta, sizes, moves = json.loads(parts["META"]), _numbers(parts["SHPN"]), _numbers(parts["SHPS"])
     shapes, at = {}, 0

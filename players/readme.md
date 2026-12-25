@@ -148,6 +148,50 @@ The names are the same everywhere. C# starts them with a capital letter. Rust ha
 | `stop()` | Ends the speech, a held mouth shape or a demo |
 | `step(seconds)`, `paint(width, height)` | One moment further; the picture as pixels |
 
+### Names of the expressions
+
+- **Happy:** `smile` `laugh` `smirk` `shy` `kiss`
+- **Upset:** `surprised` `fear` `sad` `pain` `angry` `disgust` `contempt` `pout`
+- **Mind:** `thinking` `confused` `sceptical` `bored` `eyeroll`
+- **Tired:** `sleepy` `yawn`
+- **Other:** `neutral`
+
+### Names of the shapes
+
+These names go into `shape()`, with weights normally from 0 to 1. Those in the first group move both sides, or one side if you add `L` or `R`: `smile`, `smileL`, `smileR`. Left and right are the person's own.
+
+- **Both or one side:** `smile` `frown` `dimple` `upperUp` `lowerDown` `stretch` `blink` `squint` `eyeWide` `browInner` `browOuter` `browDown` `sneer`
+- **Mouth and cheeks:** `jawOpen` `funnel` `pucker` `shrug` `bite` `puff` `mouthLeft` `mouthRight` `lipsShut` `lowerLipUp`
+- **Tongue:** `tongueUp` `tongueOut` `tongueBack` `tongueHigh`
+
+Three more move by themselves: `mouthClose` lets the lips meet while the jaw is open, and `lidsUp` and `lidsDown` follow the eyes.
+
+### Names of the dot animations
+
+- **Enter:** `gather` `rain` `bubbles` `zip` `whirl` `galaxy` `print` `warp` `cloth`
+- **Exit:** `burst` `dust` `sand` `blackhole` `smoke` `shatter` `beam` `dissolve`
+- **Fun:** `ripple` `jelly` `twist` `ball` `heart` `orbit` `helix` `glitch` `disco` `snowglobe`
+
+Every enter and exit animation works both ways: `enter('sand')` builds the face up from a heap, and `exit('galaxy')` turns it into one.
+
+### The 22 mouth shapes
+
+| ID | Sounds | ID | Sounds |
+|---|---|---|---|
+| 0 | silence | 11 | aɪ |
+| 1 | æ ə ʌ | 12 | h |
+| 2 | ɑ | 13 | ɹ |
+| 3 | ɔ | 14 | l |
+| 4 | ɛ ʊ | 15 | s z |
+| 5 | ɝ | 16 | ʃ tʃ dʒ ʒ |
+| 6 | j i ɪ | 17 | ð |
+| 7 | w u | 18 | f v |
+| 8 | o | 19 | d t n θ |
+| 9 | aʊ | 20 | k ɡ ŋ |
+| 10 | ɔɪ | 21 | p b m |
+
+The numbers follow Azure. When the input is text or IPA, a few sounds use a shape that looks closer: θ moves like ð, and ʊ like a light u.
+
 ## Languages
 
 English is built in. The other 41 are small files in the [languages](../languages) folder, 2 to 93 KB each. Ship the ones you need with your app and load them once:

@@ -2,10 +2,12 @@
 // into spec/behaviour.json: plain data and small number programs that a player in any language can run.
 //   node tools/behaviour/build.mjs
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { inflateRawSync } from 'node:zlib';
 import { parseExpressionAt } from 'acorn';
 const root = new URL('../../', import.meta.url), read = p => readFileSync(new URL(p, root), 'utf8');
 const src = read('src/mascaron/runtime/face.template.js'), speech = read('src/mascaron/runtime/speech.js');
-const shapes = process.argv[2] ? Object.keys(JSON.parse(readFileSync(process.argv[2], 'utf8')).rig.shapes) : JSON.parse(read('spec/behaviour.json')).shapes;   // a face.json is only needed when the shapes themselves have changed
+const shapesOf = masc => { const b = inflateRawSync(masc.subarray(12)); return JSON.parse(b.subarray(8, 8 + b.readUInt32LE(4))).shapes; };   // META is the first part
+const shapes = process.argv[2] ? shapesOf(readFileSync(process.argv[2])) : JSON.parse(read('spec/behaviour.json')).shapes;   // a face is only needed when the shapes themselves have changed
 export const OPS = ['add', 'sub', 'mul', 'div', 'min', 'max', 'abs', 'floor', 'sqrt', 'sin', 'cos', 'exp', 'pow', 'less'];   // the number of an operation is its place here; 14 is "fill"
 const calc = { add: (a, b) => a + b, sub: (a, b) => a - b, mul: (a, b) => a * b, div: (a, b) => a / b, min: Math.min, max: Math.max, abs: Math.abs, floor: Math.floor, sqrt: Math.sqrt, sin: Math.sin, cos: Math.cos, exp: Math.exp, pow: (a, b) => Math.pow(Math.max(a, 0), b), less: (a, b) => (a < b ? 1 : 0) };
 

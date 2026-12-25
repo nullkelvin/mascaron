@@ -1,6 +1,6 @@
 # Architecture
 
-A **maker** turns a photo into one small `.masc` file. A **player** loads that file, moves the face and draws it. Both come for nine languages. The `mascaron` command is the Python maker, and also writes `face.js`, a face and its player in one file for a web page.
+A **maker** turns a photo into one small `.masc` file. A **player** loads that file, moves the face and draws it. Both come for nine languages. The `mascaron` command is the Python maker.
 
 ```
 photo ──> maker in your language ──> ana.masc ──> player in your language ──> canvas, view, picture
@@ -17,7 +17,7 @@ Two rules keep this simple:
 |---|---|
 | `maker` | The [maker](../maker/readme.md): `core` in Rust, and a package for each language |
 | `src/mascaron` | The Python package and the command |
-| `src/mascaron/runtime` | The web version that goes into every `face.js`. The movements are written here |
+| `src/mascaron/runtime` | The web player that `mascaron --open` and `--js` use. The movements are written here |
 | `languages` | One small file per [language](../languages/readme.md) that `mime()` can read, and their test results |
 | `spec` | The formats of [faces](../spec/masc-format.md) and [languages](../spec/lang-format.md), the movements as data, and the reference tests |
 | `players` | One [player](../players/readme.md) per language |
@@ -53,7 +53,7 @@ Each player has three layers:
 
 The players paint pixels themselves instead of using the graphics card. The picture is then the same everywhere, and any toolkit that can show a bitmap can show a face. A frame of 800 x 800 takes 4 to 11 ms on one processor core. Python takes 30 to 60 ms for 600 x 600.
 
-`face.js` is the exception. It draws with WebGL, and adds what only makes sense on a page: dragging the head, following the mouse or an element, and several faces side by side.
+The [JavaScript file](face-js.md) that `mascaron --js` writes is the exception. It draws with WebGL, and adds what only makes sense on a page: dragging the head, following the mouse or an element, and several faces side by side.
 
 **Why separate players and not one shared core?** One core for everybody, in C++ or Rust, would need a build for every system and processor. Because the movement lives in the file, a player is only about 600 to 2,500 lines, which is easier to install, read and fix.
 
