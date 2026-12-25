@@ -27,6 +27,11 @@ java_packages() { made && players/java/gradlew --project-dir players/java --quie
 dart_packages() {
   made
   for p in players/dart maker/dart; do (cd "$p" && flutter pub get >/dev/null && flutter analyze --no-fatal-infos && flutter pub publish --dry-run) || return 1; done
+  # pub.dev leaves out what git ignores, and the maker's own files aren't in git
+  (cd maker/dart && flutter pub publish --to-archive="$dist/mascaron_maker-$version.tar.gz" >/dev/null)
+  for f in src/mascaron_maker.c src/mascaron_maker_data.h lib/src/web_maker.dart; do
+    tar tzf "$dist/mascaron_maker-$version.tar.gz" | grep -qx "$f" || { echo "$f is missing in the Dart maker"; return 1; }
+  done
 }
 rust_packages() {
   # The views take the player from this folder, because the registry may not have this version yet

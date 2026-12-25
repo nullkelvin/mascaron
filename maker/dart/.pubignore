@@ -1,4 +1,7 @@
-# In place of the .gitignore of the repository, which leaves out src and web_maker.dart: the package needs both
+# In place of a .gitignore here
 .dart_tool/
 pubspec.lock
 test/
+# The .gitignore of the repository leaves these out, but the package needs them
+!/src/
+!/lib/src/web_maker.dart
