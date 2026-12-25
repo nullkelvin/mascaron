@@ -31,17 +31,17 @@ public final class Player {
     private var head = [0.0, 0, 0], eyes = [0.0, 0, 0], swayed = [0.0, 0]
     private var yaw = 0.0, pitch = 0.0, clock = 0.0, since = 0.0, tourLeft = 0.0, lineAt = 0.0, heard = 0.0, quiet = 0.0, nextBlink = 1.8, nextGlance = 1.2, aspect = 1.0
     private var back: [Double]?, lookAt: [Double]?, spot: [Double]?, custom: [Double]?, held: [Double]?, glance = [0.0, 0], seat = [0.0, 0, 0]
-    private var touched = false, loop = false, hearing = false, gone = false, expression = "neutral", tour = -1, line: Line?, sound: (() -> Double)?, lids: [Lid] = [], act: Act?, waiting: Act?
+    private var touched = false, loop = false, hearing = false, gone = false, covered = false, expression = "neutral", tour = -1, line: Line?, sound: (() -> Double)?, lids: [Lid] = [], act: Act?, waiting: Act?
     private var lifeT = 0.0, lifeNext = 0.0, lifeShift = 0.0, phase: [Double] = [], at = [0.0, 0, 0], speed = [0.0, 0, 0], running: [Small] = []
     private var slots: [Numbers] = [], order: [Int32] = [], depth: Numbers, table: Numbers
-    private let blinkL, blinkR, lidsUp, lidsDown, mouthClose, jawOpen, lipsShut, lowerLipUp: Int, wide, smile, sneer, inner, outer: [Int]
+    private let blinkL, blinkR, lidsUp, lidsDown, mouthClose, jawOpen, lipsShut, lowerLipUp, tongueShow: Int, wide, smile, sneer, inner, outer: [Int]
 
     /// The same seed, from 1 to 2147483646, gives the same blinks and small movements.
     public init(_ face: Face, seed: Int? = nil, mode: DotMode = .mono) {
         self.face = face; self.mode = mode; reader = Reader(face); S = face.shapes.count; N = face.count; self.seed = seed ?? Int.random(in: 1...2147483645)
         func find(_ n: String) -> Int { face.shapes.firstIndex(of: n) ?? -1 }
         func both(_ n: String) -> [Int] { [find(n + "L"), find(n + "R")] }
-        blinkL = find("blinkL"); blinkR = find("blinkR"); lidsUp = find("lidsUp"); lidsDown = find("lidsDown"); mouthClose = find("mouthClose"); jawOpen = find("jawOpen"); lipsShut = find("lipsShut"); lowerLipUp = find("lowerLipUp")
+        blinkL = find("blinkL"); blinkR = find("blinkR"); lidsUp = find("lidsUp"); lidsDown = find("lidsDown"); mouthClose = find("mouthClose"); jawOpen = find("jawOpen"); lipsShut = find("lipsShut"); lowerLipUp = find("lowerLipUp"); tongueShow = find("tongueShow")
         wide = both("eyeWide"); smile = both("smile"); sneer = both("sneer"); inner = both("browInner"); outer = both("browOuter")
         pos = Numbers(face.positions); visible = Numbers(N, 1); light = Numbers(N, 1); cur = Numbers(face.points); flatU = Numbers(N); flatV = Numbers(N); own = Numbers(N); depth = Numbers(N); table = Numbers(N * perDot)
         base = [Double](repeating: 0, count: S); weights = base; part = [UInt8](repeating: 0, count: N); order = [Int32](repeating: 0, count: N)
@@ -386,15 +386,44 @@ public final class Player {
             let x = a[i], y = a[i + 1], z = a[i + 2], s = camera / (camera - (R[2] * x + R[5] * y + R[8] * z))
             return ((R[0] * x + R[3] * y + R[6] * z) * s, (R[1] * x + R[4] * y + R[7] * z) * s)
         }
+        // The tongue that hangs out shows only while tongueShow pulls it: inside the mouth or in front of the lower lip, where it hides the skin.
+        let lips = face.contours["mouth"]!, front = c[lips.min { c[$0 * 3 + 1] < c[$1 * 3 + 1] }! * 3 + 2]
+        let out = face.tongue != nil && tongueShow >= 0 && weights[tongueShow] > 0.01 ? weights[tongueShow] : 0, first = face.tongue.map { Double($0.lowerBound) } ?? .infinity
         for name in ["eyeR", "eyeL", "mouth"] {
             let ring = face.contours[name]!.map { seen(c, $0 * 3) }, g = face.groups[name]!
             for i in g[0]..<g[0] + g[1] {
                 let (x, y) = seen(pos, i * 3)
                 var inside = false, b = ring.count - 1
                 for a in 0..<ring.count { let p = ring[a], q = ring[b]; if (p.1 > y) != (q.1 > y) && x < (q.0 - p.0) * (y - p.1) / (q.1 - p.1) + p.0 { inside.toggle() }; b = a }
-                visible[i] += ((inside ? (part[i] == 1 ? 1 - turned : part[i] == 2 ? turned : 1) : 0) - visible[i]) * k
+                var show = inside ? (part[i] == 1 ? 1 - turned : part[i] == 2 ? turned : 1) : 0
+                if B[i * 3] >= first { show = inside || pos[i * 3 + 2] > front ? min(1, out) : 0 }
+                visible[i] += (show - visible[i]) * k
             }
         }
+        let skin = face.groups["skin"]!
+        if out > 0, let tongue = face.tongue {   // hides the skin behind the tongue, and a little beyond its edge, which gives it an outline
+            func depth(_ a: UnsafeMutablePointer<Double>, _ i: Int) -> Double { let x = R[2] * a[i], y = R[5] * a[i + 1], z = R[8] * a[i + 2]; return x + y + z }
+            struct Part { var x = [0.0, 0, 0], y = [0.0, 0, 0], z = [0.0, 0, 0], ahead = [0.0, 0, 0], size = 0.0 }   // of its corners; ahead: how far they are in front of the face
+            struct Flat { let x, y, xb, yb, xd, yd, z, zb, zd, a, ab, ad, size: Double }
+            var parts: [Flat] = []
+            for t in tongue {
+                var q = Part()
+                for j in 0..<3 { let p = T[t * 3 + j] * 3, at = seen(c, p); q.x[j] = at.0; q.y[j] = at.1; q.z[j] = depth(c, p); q.ahead[j] = c[p + 2] }
+                let xb = q.x[1] - q.x[0], yb = q.y[1] - q.y[0], xd = q.x[2] - q.x[0], yd = q.y[2] - q.y[0], size = xb * yd - xd * yb
+                if abs(size) > 1e-9 { parts.append(Flat(x: q.x[0], y: q.y[0], xb: xb, yb: yb, xd: xd, yd: yd, z: q.z[0], zb: q.z[1] - q.z[0], zd: q.z[2] - q.z[0], a: q.ahead[0], ab: q.ahead[1] - q.ahead[0], ad: q.ahead[2] - q.ahead[0], size: size)) }
+            }
+            for i in skin[0]..<skin[0] + skin[1] {
+                let at = seen(pos, i * 3), z = depth(pos, i * 3)
+                var shown = 1.0
+                for q in parts {
+                    let x = at.0 - q.x, y = at.1 - q.y, v = (x * q.yd - q.xd * y) / q.size, u = (q.xb * y - x * q.yb) / q.size
+                    if v < -0.25 || u < -0.25 || v + u > 1.25 { continue }
+                    if z < q.z + v * q.zb + u * q.zd && q.a + v * q.ab + u * q.ad > front { shown = 0; break }
+                }
+                visible[i] += (shown - visible[i]) * k
+            }
+        } else if covered { self.visible.fill(skin[0], skin[0] + skin[1], 1) }
+        covered = out > 0
     }
 
     private func turnEye(_ side: Int, _ x0: Double) {   // every eyeball dot sits on a ball that turns behind the lids

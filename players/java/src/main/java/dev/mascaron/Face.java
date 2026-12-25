@@ -13,7 +13,7 @@ public final class Face {
     public final String name;
     public final int count;
     final double[] positions, colors, normals, sizes, bind, points;
-    final int[] triangles;
+    final int[] triangles, tongue;   // tongue: the one that hangs out, its first triangle and how many it has, null in faces from before 0.2
     final double[][] pull;              // for every shape: control point, x, y, z, ...
     final Map<String, int[]> groups = new HashMap<>(), contours = new HashMap<>();
     final double[][] balls = new double[2][];   // right eye, left eye: x, y, radius
@@ -93,6 +93,7 @@ public final class Face {
         count = whole(meta.get("count"));
         for (Map.Entry<String, Object> e : map(meta.get("groups")).entrySet()) groups.put(e.getKey(), wholes(e.getValue()));
         for (Map.Entry<String, Object> e : map(meta.get("contours")).entrySet()) contours.put(e.getKey(), wholes(e.getValue()));
+        tongue = meta.get("tongue") == null ? null : wholes(meta.get("tongue"));
         for (int k = 0; k < 2; k++) {
             Map<String, Object> eye = map(map(meta.get("eyes")).get(k == 0 ? "R" : "L"));
             balls[k] = nums(eye.get("ball")); shadow[k] = whole(eye.get("shadow")); under[k] = whole(eye.get("under"));

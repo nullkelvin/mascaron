@@ -14,7 +14,7 @@ namespace Mascaron
         public string Name { get; }
         public int Count { get; }
         internal readonly double[] Positions, Colors, Normals, Sizes, Bind, Points;
-        internal readonly int[] Triangles, Mouth;
+        internal readonly int[] Triangles, Mouth, Tongue;   // Tongue: its first triangle and how many it has, null in faces from before 0.2
         internal readonly double[][] Pull;   // for every shape: control point, x, y, z, ...
         internal readonly Dictionary<string, int[]> Groups, Contours;
         internal readonly double[][] Balls = new double[2][];   // right eye, left eye: x, y, radius
@@ -85,6 +85,7 @@ namespace Mascaron
             Name = (string)meta["name"]; Count = Json.Whole(meta["count"]);
             Groups = Json.Map(meta["groups"]).ToDictionary(e => e.Key, e => Json.Wholes(e.Value));
             Contours = Json.Map(meta["contours"]).ToDictionary(e => e.Key, e => Json.Wholes(e.Value));
+            Tongue = meta.TryGetValue("tongue", out var tongue) ? Json.Wholes(tongue) : null;
             for (int k = 0; k < 2; k++) { var eye = Json.Map(Json.Map(meta["eyes"])[k == 0 ? "R" : "L"]); Balls[k] = Json.Nums(eye["ball"]); Shadow[k] = Json.Whole(eye["shadow"]); Under[k] = Json.Whole(eye["under"]); }
             Positions = Get("DOTP", 1000); Colors = Get("DOTC", 255); Normals = Get("DOTN", 100); Sizes = Get("DOTS", 100); Bind = Get("BIND"); Points = Get("MESH", 1000);
             Triangles = Array.ConvertAll(Get("TRIS"), v => (int)v);

@@ -1,10 +1,10 @@
 # The Mascaron maker for C and C++:
 #   include(FetchContent)
-#   FetchContent_Declare(mascaron_maker GIT_REPOSITORY https://github.com/nullkelvin/mascaron GIT_TAG 0.1.0 GIT_SHALLOW ON SOURCE_SUBDIR maker/c)
+#   FetchContent_Declare(mascaron_maker GIT_REPOSITORY https://github.com/nullkelvin/mascaron GIT_TAG 0.2.0 GIT_SHALLOW ON SOURCE_SUBDIR maker/c)
 #   FetchContent_MakeAvailable(mascaron_maker)
 #   target_link_libraries(app PRIVATE mascaron::maker)
 cmake_minimum_required(VERSION 3.18)
-project(mascaron_maker VERSION 0.1.0 LANGUAGES C)
+project(mascaron_maker VERSION 0.2.0 LANGUAGES C)
 
 add_library(mascaron_maker mascaron_maker.c)
 add_library(mascaron::maker ALIAS mascaron_maker)

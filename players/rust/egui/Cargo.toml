@@ -1,6 +1,6 @@
 [package]
 name = "mascaron-egui"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 rust-version = "1.95"
 description = "An egui widget that shows a living face made of dots"
@@ -14,7 +14,7 @@ include = ["src/**/*.rs", "examples/**/*.rs", "readme.md", "LICENSE"]
 
 [dependencies]
 egui = { version = "0.38", default-features = false }
-mascaron = { version = "0.1.0", path = ".." }
+mascaron = { version = "0.2.0", path = ".." }
 
 [dev-dependencies]
 eframe = "0.38"

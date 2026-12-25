@@ -23,7 +23,7 @@ namespace Mascaron
         public readonly Face Face;
         public Reader Reader;
 
-        private int S, N, blinkL, blinkR, lidsUp, lidsDown, mouthClose, jawOpen, lipsShut, lowerLipUp, eyeWideL, eyeWideR, smileL, smileR;
+        private int S, N, blinkL, blinkR, lidsUp, lidsDown, mouthClose, jawOpen, lipsShut, lowerLipUp, tongueShow, eyeWideL, eyeWideR, smileL, smileR;
         private int[] sneer, browInner, browOuter;
         private long seed;
         internal readonly double[] pos, visible, light, turnedBy = new double[9];
@@ -32,7 +32,7 @@ namespace Mascaron
         private double apart, lift;
         private double yaw, pitch, clock, since, tourLeft, lineAt, heard, quiet, nextBlink = 1.8, nextGlance = 1.2, aspect = 1;
         private double[] back, custom, held, lookAt, spot, glance = {0, 0};
-        private bool touched, loop, hearing, gone;
+        private bool touched, loop, hearing, gone, covered;
         private string expression = "neutral";
         private int tour = -1;
         private Reader.Line line;
@@ -59,7 +59,7 @@ namespace Mascaron
             Expressions = new List<string>(Face.Expressions.Keys);
             Animations = new List<string>(Face.Moves.Keys);
             this.seed = seed > 0 ? seed : 1 + new Random().Next(2147483645);
-            blinkL = Index("blinkL"); blinkR = Index("blinkR"); lidsUp = Index("lidsUp"); lidsDown = Index("lidsDown"); mouthClose = Index("mouthClose"); jawOpen = Index("jawOpen"); lipsShut = Index("lipsShut"); lowerLipUp = Index("lowerLipUp");
+            blinkL = Index("blinkL"); blinkR = Index("blinkR"); lidsUp = Index("lidsUp"); lidsDown = Index("lidsDown"); mouthClose = Index("mouthClose"); jawOpen = Index("jawOpen"); lipsShut = Index("lipsShut"); lowerLipUp = Index("lowerLipUp"); tongueShow = Index("tongueShow");
             eyeWideL = Index("eyeWideL"); eyeWideR = Index("eyeWideR"); smileL = Index("smileL"); smileR = Index("smileR");
             sneer = new int[] {Index("sneerL"), Index("sneerR")}; browInner = new int[] {Index("browInnerL"), Index("browInnerR")}; browOuter = new int[] {Index("browOuterL"), Index("browOuterR")};
             pos = Face.Positions.ToArray(); visible = new double[N]; light = new double[N]; Fill(visible, 0, visible.Length, 1); Fill(light, 0, light.Length, 1);
@@ -456,6 +456,12 @@ namespace Mascaron
             // Dots behind an opening (eyeballs, teeth, tongue) show only inside it, as seen from the current angle.
             Rotation(yaw + head[0], pitch + head[1], head[2], R);
             double turned = Clamp((Hypot(eyes[0], eyes[1]) - 0.1) / 0.15, 0, 1);
+            // The tongue that hangs out shows only while tongueShow pulls it: inside the mouth or in front of the lower lip, where it hides the skin.
+            int[] tongue = Face.Tongue, skin = Face.Groups["skin"], lips = Face.Contours["mouth"];
+            double shows = tongue != null && tongueShow >= 0 && w[tongueShow] > 0.01 ? w[tongueShow] : 0;
+            int low = lips[0];
+            foreach (int p in lips) if (c[p * 3 + 1] < c[low * 3 + 1]) low = p;
+            double front = c[low * 3 + 2];
             foreach (var name in new[] { "eyeR", "eyeL", "mouth" }) {
                 int[] ring = Face.Contours[name], g = Face.Groups[name];
                 int m = ring.Length;
@@ -465,10 +471,37 @@ namespace Mascaron
                     Seen(pos, i * 3, xy);
                     bool inside = false;
                     for (int a = 0, b = m - 1; a < m; b = a++) if ((Y[a] > xy[1]) != (Y[b] > xy[1]) && xy[0] < (X[b] - X[a]) * (xy[1] - Y[a]) / (Y[b] - Y[a]) + X[a]) inside = !inside;
-                    visible[i] += ((inside ? part[i] == 1 ? 1 - turned : part[i] == 2 ? turned : 1 : 0) - visible[i]) * k;
+                    double show = inside ? part[i] == 1 ? 1 - turned : part[i] == 2 ? turned : 1 : 0;
+                    if (tongue != null && B[i * 3] >= tongue[0]) show = inside || pos[i * 3 + 2] > front ? Min(1, shows) : 0;
+                    visible[i] += (show - visible[i]) * k;
                 }
             }
+            if (shows > 0) Cover(k, front, skin); else if (covered) Fill(visible, skin[0], skin[0] + skin[1], 1);
+            covered = shows > 0;
         }
+
+        private void Cover(double k, double front, int[] skin) {   // hides the skin behind the tongue, and a little beyond its edge, which gives it an outline
+            int first = Face.Tongue[0], n = Face.Tongue[1];
+            var parts = new double[n][];   // for each corner x, y, depth, and how far it is in front of the face; then the size
+            var xy = new double[2];
+            for (int t = 0; t < n; t++) {
+                double[] q = parts[t] = new double[13];
+                for (int j = 0; j < 3; j++) { int p = Face.Triangles[(first + t) * 3 + j] * 3; Seen(cur, p, xy); q[j * 4] = xy[0]; q[j * 4 + 1] = xy[1]; q[j * 4 + 2] = Depth(cur, p); q[j * 4 + 3] = cur[p + 2]; }
+                q[12] = (q[4] - q[0]) * (q[9] - q[1]) - (q[8] - q[0]) * (q[5] - q[1]);
+            }
+            for (int i = skin[0]; i < skin[0] + skin[1]; i++) {
+                Seen(pos, i * 3, xy);
+                double z = Depth(pos, i * 3), shown = 1;
+                foreach (double[] q in parts) {
+                    if (Abs(q[12]) <= 1e-9) continue;
+                    double x = xy[0] - q[0], y = xy[1] - q[1], v = (x * (q[9] - q[1]) - (q[8] - q[0]) * y) / q[12], u = ((q[4] - q[0]) * y - x * (q[5] - q[1])) / q[12];
+                    if (v >= -0.25 && u >= -0.25 && v + u <= 1.25 && z < q[2] + v * (q[6] - q[2]) + u * (q[10] - q[2]) && q[3] + v * (q[7] - q[3]) + u * (q[11] - q[3]) > front) { shown = 0; break; }
+                }
+                visible[i] += (shown - visible[i]) * k;
+            }
+        }
+
+        private double Depth(double[] a, int i) { return turnedBy[2] * a[i] + turnedBy[5] * a[i + 1] + turnedBy[8] * a[i + 2]; }
 
         private void Seen(double[] a, int i, double[] result) {
             double[] R = turnedBy;

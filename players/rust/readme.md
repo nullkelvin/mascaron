@@ -31,7 +31,7 @@ For Slint, see [the example](https://github.com/nullkelvin/mascaron/blob/main/pl
 ## Tell it what to do
 
 ```rust
-player.express("smile")?;                 // 20 expressions, or mix your own
+player.express("smile")?;                 // 21 expressions, or mix your own
 player.mime("Nice to meet you!", "en")?;  // moves the lips, silently
 player.learn("ro.lang")?;                 // 41 more languages, a small file each
 player.mime("Bună ziua!", "ro")?;

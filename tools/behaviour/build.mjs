@@ -165,7 +165,7 @@ const reading = { en: JSON.parse(read('src/mascaron/data/english.json')) };
 const index = n => shapes.indexOf(n), mouth = /^(jawOpen|smile|upperUp|lowerDown|funnel|pucker|stretch|bite|lipsShut|lowerLipUp|tongue)/;
 const out = {
   version: 1, shapes, mouth: shapes.map(n => (mouth.test(n) ? 1 : 0)),
-  use: Object.fromEntries(['blinkL', 'blinkR', 'lidsUp', 'lidsDown', 'mouthClose', 'jawOpen', 'lipsShut', 'lowerLipUp', 'eyeWideL', 'eyeWideR', 'smileL', 'smileR', 'browInnerL', 'browInnerR', 'browOuterL', 'browOuterR', 'sneerL', 'sneerR'].map(n => [n, index(n)])),
+  use: Object.fromEntries(['blinkL', 'blinkR', 'lidsUp', 'lidsDown', 'mouthClose', 'jawOpen', 'lipsShut', 'lowerLipUp', 'eyeWideL', 'eyeWideR', 'smileL', 'smileR', 'browInnerL', 'browInnerR', 'browOuterL', 'browOuterR', 'sneerL', 'sneerR', 'tongueShow'].map(n => [n, index(n)])),
   expressions, tour: tour.map(([n, s]) => [n, s]), habits, visemes, names: S.META, ipa: S.IPA, moves, reading, text: js(src, 'const DEFAULTS = ').text
 };
 mkdirSync(new URL('spec/', root), { recursive: true });

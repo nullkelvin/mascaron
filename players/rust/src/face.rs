@@ -21,6 +21,8 @@ pub struct Face {
     pub(crate) bind: Vec<(usize, f64, f64)>,
     pub(crate) points: Vec<f64>,
     pub(crate) triangles: Vec<[usize; 3]>,
+    /// The triangles of the tongue and the shape that sticks it out. Faces from before 0.2 have none.
+    pub(crate) tongue: Option<(std::ops::Range<usize>, usize)>,
     /// For every shape: the control points that it moves, and by how much.
     pub(crate) pull: Vec<Vec<(usize, [f64; 3])>>,
     pub(crate) eyes: [Eye; 2],
@@ -297,7 +299,13 @@ impl Face {
             lips_shut: one("lipsShut")?,
             lower_lip_up: one("lowerLipUp")?,
         };
+        let own = meta["tongue"].wholes::<usize>();
+        let tongue = match (own.as_slice(), one("tongueShow")) {
+            (&[first, n], Some(shape)) => Some((first..first.checked_add(n)?, shape)),
+            _ => None,
+        };
         let face = Self {
+            tongue,
             name: meta["name"].text().to_string(),
             count: meta["count"].whole(),
             positions: numbers("DOTP", 1000.0)?,
@@ -369,6 +377,7 @@ impl Face {
             && self.bind.len() == n
             && self.bind.iter().all(|b| b.0 < self.triangles.len())
             && self.triangles.iter().flatten().all(|&p| p < points)
+            && self.tongue.iter().all(|(t, _)| t.end <= self.triangles.len())
             && self.pull.len() == shapes
             && self.mouth.len() == shapes
             && self.pull.iter().flatten().all(|p| p.0 < points)

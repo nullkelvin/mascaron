@@ -24,7 +24,7 @@ public final class Player {
     public final Face face;
     public final Reader reader;
 
-    private final int S, N, blinkL, blinkR, lidsUp, lidsDown, mouthClose, jawOpen, lipsShut, lowerLipUp, eyeWideL, eyeWideR, smileL, smileR;
+    private final int S, N, blinkL, blinkR, lidsUp, lidsDown, mouthClose, jawOpen, lipsShut, lowerLipUp, tongueShow, eyeWideL, eyeWideR, smileL, smileR;
     private final int[] sneer, browInner, browOuter;
     private long seed;
     final double[] pos, visible, light, turnedBy = new double[9];
@@ -33,7 +33,7 @@ public final class Player {
     private final double apart, lift;
     private double yaw, pitch, clock, since, tourLeft, lineAt, heard, quiet, nextBlink = 1.8, nextGlance = 1.2, aspect = 1;
     private double[] back, custom, held, lookAt, spot, glance = {0, 0};
-    private boolean touched, loop, hearing, gone;
+    private boolean touched, loop, hearing, gone, covered;
     private String expression = "neutral";
     private int tour = -1;
     private Reader.Line line;
@@ -64,7 +64,7 @@ public final class Player {
         expressions = new ArrayList<>(face.expressions.keySet());
         animations = new ArrayList<>(face.moves.keySet());
         this.seed = seed > 0 ? seed : 1 + (long) (Math.random() * 2147483645);
-        blinkL = shape("blinkL"); blinkR = shape("blinkR"); lidsUp = shape("lidsUp"); lidsDown = shape("lidsDown"); mouthClose = shape("mouthClose"); jawOpen = shape("jawOpen"); lipsShut = shape("lipsShut"); lowerLipUp = shape("lowerLipUp");
+        blinkL = shape("blinkL"); blinkR = shape("blinkR"); lidsUp = shape("lidsUp"); lidsDown = shape("lidsDown"); mouthClose = shape("mouthClose"); jawOpen = shape("jawOpen"); lipsShut = shape("lipsShut"); lowerLipUp = shape("lowerLipUp"); tongueShow = shape("tongueShow");
         eyeWideL = shape("eyeWideL"); eyeWideR = shape("eyeWideR"); smileL = shape("smileL"); smileR = shape("smileR");
         sneer = new int[] {shape("sneerL"), shape("sneerR")}; browInner = new int[] {shape("browInnerL"), shape("browInnerR")}; browOuter = new int[] {shape("browOuterL"), shape("browOuterR")};
         pos = face.positions.clone(); visible = new double[N]; light = new double[N]; Arrays.fill(visible, 1); Arrays.fill(light, 1);
@@ -470,6 +470,12 @@ public final class Player {
         // Dots behind an opening (eyeballs, teeth, tongue) show only inside it, as seen from the current angle.
         rotation(yaw + head[0], pitch + head[1], head[2], R);
         double turned = clamp((hypot(eyes[0], eyes[1]) - 0.1) / 0.15, 0, 1);
+        // The tongue that hangs out shows only while tongueShow pulls it: inside the mouth or in front of the lower lip, where it hides the skin.
+        int[] tongue = face.tongue, skin = face.groups.get("skin"), lips = face.contours.get("mouth");
+        double out = tongue != null && tongueShow >= 0 && w[tongueShow] > 0.01 ? w[tongueShow] : 0;
+        int low = lips[0];
+        for (int p : lips) if (c[p * 3 + 1] < c[low * 3 + 1]) low = p;
+        double front = c[low * 3 + 2];
         for (String name : new String[] {"eyeR", "eyeL", "mouth"}) {
             int[] ring = face.contours.get(name), g = face.groups.get(name);
             int m = ring.length;
@@ -479,10 +485,36 @@ public final class Player {
                 seen(pos, i * 3, xy);
                 boolean inside = false;
                 for (int a = 0, b = m - 1; a < m; b = a++) if ((Y[a] > xy[1]) != (Y[b] > xy[1]) && xy[0] < (X[b] - X[a]) * (xy[1] - Y[a]) / (Y[b] - Y[a]) + X[a]) inside = !inside;
-                visible[i] += ((inside ? part[i] == 1 ? 1 - turned : part[i] == 2 ? turned : 1 : 0) - visible[i]) * k;
+                double show = inside ? part[i] == 1 ? 1 - turned : part[i] == 2 ? turned : 1 : 0;
+                if (tongue != null && B[i * 3] >= tongue[0]) show = inside || pos[i * 3 + 2] > front ? min(1, out) : 0;
+                visible[i] += (show - visible[i]) * k;
             }
         }
+        if (out > 0) cover(k, front, skin); else if (covered) Arrays.fill(visible, skin[0], skin[0] + skin[1], 1);
+        covered = out > 0;
     }
+
+    private void cover(double k, double front, int[] skin) {   // hides the skin behind the tongue, and a little beyond its edge, which gives it an outline
+        int first = face.tongue[0], n = face.tongue[1];
+        double[][] parts = new double[n][13];   // for each corner x, y, depth, and how far it is in front of the face; then the size
+        double[] xy = new double[2];
+        for (int t = 0; t < n; t++) {
+            double[] q = parts[t];
+            for (int j = 0; j < 3; j++) { int p = face.triangles[(first + t) * 3 + j] * 3; seen(cur, p, xy); q[j * 4] = xy[0]; q[j * 4 + 1] = xy[1]; q[j * 4 + 2] = depth(cur, p); q[j * 4 + 3] = cur[p + 2]; }
+            q[12] = (q[4] - q[0]) * (q[9] - q[1]) - (q[8] - q[0]) * (q[5] - q[1]);
+        }
+        for (int i = skin[0]; i < skin[0] + skin[1]; i++) {
+            seen(pos, i * 3, xy);
+            double z = depth(pos, i * 3), shown = 1;
+            for (double[] q : parts) if (abs(q[12]) > 1e-9) {
+                double x = xy[0] - q[0], y = xy[1] - q[1], v = (x * (q[9] - q[1]) - (q[8] - q[0]) * y) / q[12], u = ((q[4] - q[0]) * y - x * (q[5] - q[1])) / q[12];
+                if (v >= -0.25 && u >= -0.25 && v + u <= 1.25 && z < q[2] + v * (q[6] - q[2]) + u * (q[10] - q[2]) && q[3] + v * (q[7] - q[3]) + u * (q[11] - q[3]) > front) { shown = 0; break; }
+            }
+            visible[i] += (shown - visible[i]) * k;
+        }
+    }
+
+    private double depth(double[] a, int i) { return turnedBy[2] * a[i] + turnedBy[5] * a[i + 1] + turnedBy[8] * a[i + 2]; }
 
     private void seen(double[] a, int i, double[] out) {
         double[] R = turnedBy;

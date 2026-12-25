@@ -14,6 +14,6 @@ face.Player.Express("smile");
 face.Player.Mime("Hello!", "en");
 ```
 
-[Mascaron](https://www.nuget.org/packages/Mascaron) has the rest: 20 expressions, 27 dot animations, lips in 42 languages, and how to follow a real voice.
+[Mascaron](https://www.nuget.org/packages/Mascaron) has the rest: 21 expressions, 27 dot animations, lips in 42 languages, and how to follow a real voice.
 
 Licence: Apache 2.0.

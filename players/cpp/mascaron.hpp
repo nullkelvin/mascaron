@@ -188,7 +188,7 @@ public:
     }
 
     Nums positions, colors, normals, sizes, bind, points;
-    Ints triangles, mouth;
+    Ints triangles, mouth, tongue;   // tongue: its first triangle and how many it has, empty in faces from before 0.2
     std::vector<Nums> pull;   // for every shape: control point, x, y, z, ...
     std::map<std::string, Ints> groups, contours;
     Nums balls[2];            // right eye, left eye: x, y, radius
@@ -233,6 +233,8 @@ private:
         for (int k = 0; k < 2; k++) { const Json& eye = meta["eyes"][k == 0 ? "R" : "L"]; balls[k] = eye["ball"].nums(); shadow[k] = eye["shadow"].whole(); under[k] = eye["under"].whole(); }
         positions = numbers("DOTP", 1000); colors = numbers("DOTC", 255); normals = numbers("DOTN", 100); sizes = numbers("DOTS", 100); bind = numbers("BIND", 1); points = numbers("MESH", 1000);
         for (double v : numbers("TRIS", 1)) triangles.push_back(int(v));
+        tongue = meta["tongue"].ints();
+        if (tongue.size() != 2 || tongue[0] < 0 || tongue[1] < 0 || size_t(tongue[0]) + size_t(tongue[1]) > triangles.size() / 3) tongue.clear();
         const Nums counts = numbers("SHPN", 1), all = numbers("SHPS", 1);
         for (size_t i = 0, at = 0; i < counts.size(); i++) { const size_t n = size_t(counts[i]) * 4; pull.emplace_back(all.begin() + at, all.begin() + at + n); at += n; }
         for (auto& s : m["shapes"].list) shapes.push_back(s.text);
@@ -546,7 +548,7 @@ public:
         : face(std::move(f)), reader(face), pos(face->positions), visible(face->count, 1), light(face->count, 1), S(int(face->shapes.size())), N(face->count), seed(seed > 0 ? seed : 1 + std::random_device{}() % 2147483645),
           cur(face->points), base(S), weights(S), flatU(N), flatV(N), own(N), part(N) {
         auto find = [&](const char* n) { return face->shape(n); };
-        blinkL = find("blinkL"); blinkR = find("blinkR"); lidsUp = find("lidsUp"); lidsDown = find("lidsDown"); mouthClose = find("mouthClose"); jawOpen = find("jawOpen"); lipsShut = find("lipsShut"); lowerLipUp = find("lowerLipUp");
+        blinkL = find("blinkL"); blinkR = find("blinkR"); lidsUp = find("lidsUp"); lidsDown = find("lidsDown"); mouthClose = find("mouthClose"); jawOpen = find("jawOpen"); lipsShut = find("lipsShut"); lowerLipUp = find("lowerLipUp"); tongueShow = find("tongueShow");
         const char* two[5][2] = {{"eyeWideL", "eyeWideR"}, {"smileL", "smileR"}, {"sneerL", "sneerR"}, {"browInnerL", "browInnerR"}, {"browOuterL", "browOuterR"}};
         int* where[5] = {openWide, smile, sneer, inner, outer};
         for (int i = 0; i < 5; i++) for (int k = 0; k < 2; k++) where[i][k] = find(two[i][k]);
@@ -776,7 +778,7 @@ private:
     long long seed;
     Nums cur, light0, base, weights, flatU, flatV, own;
     std::vector<uint8_t> part;
-    int blinkL, blinkR, lidsUp, lidsDown, mouthClose, jawOpen, lipsShut, lowerLipUp, openWide[2], smile[2], sneer[2], inner[2], outer[2];
+    int blinkL, blinkR, lidsUp, lidsDown, mouthClose, jawOpen, lipsShut, lowerLipUp, tongueShow, openWide[2], smile[2], sneer[2], inner[2], outer[2];
     std::array<double, 3> middle{}, head{}, eyes{}, seat{}, at{}, speed{};
     std::array<double, 12> phase{};
     Two swayed{}, glance{};
@@ -786,7 +788,7 @@ private:
     std::optional<Line> line;
     std::function<double()> sound;
     std::optional<Act> act, waiting;
-    bool touched = false, loop = false, hearing = false, gone = false;
+    bool touched = false, loop = false, hearing = false, gone = false, covered = false;
     std::string expression = "neutral";
     int tour = -1;
     std::vector<Lid> lids;
@@ -1034,6 +1036,12 @@ private:
         const auto R = turnedBy = rotation(yaw + head[0], pitch + head[1], head[2]);
         const double turned = clamp((std::hypot(eyes[0], eyes[1]) - 0.1) / 0.15, 0, 1);
         auto seen = [&R](const Nums& a, int i) { const double s = 5.2 / (5.2 - (R[2] * a[i] + R[5] * a[i + 1] + R[8] * a[i + 2])); return Two{(R[0] * a[i] + R[3] * a[i + 1] + R[6] * a[i + 2]) * s, (R[1] * a[i] + R[4] * a[i + 1] + R[7] * a[i + 2]) * s}; };
+        // The tongue that hangs out shows only while tongueShow pulls it: inside the mouth or in front of the lower lip, where it hides the skin.
+        const Ints &tongue = face->tongue, &skin = face->groups.at("skin"), &lips = face->contours.at("mouth");
+        const double out = !tongue.empty() && tongueShow >= 0 && w[tongueShow] > 0.01 ? w[tongueShow] : 0;
+        int low = lips[0];
+        for (int p : lips) if (c[p * 3 + 1] < c[low * 3 + 1]) low = p;
+        const double front = c[low * 3 + 2];
         for (const char* name : {"eyeR", "eyeL", "mouth"}) {
             std::vector<Two> ring;
             for (int i : face->contours.at(name)) ring.push_back(seen(c, i * 3));
@@ -1042,9 +1050,32 @@ private:
                 const Two p = seen(pos, i * 3);
                 bool inside = false;
                 for (size_t a = 0, b = ring.size() - 1; a < ring.size(); b = a++) if ((ring[a][1] > p[1]) != (ring[b][1] > p[1]) && p[0] < (ring[b][0] - ring[a][0]) * (p[1] - ring[a][1]) / (ring[b][1] - ring[a][1]) + ring[a][0]) inside = !inside;
-                visible[i] += ((inside ? part[i] == 1 ? 1 - turned : part[i] == 2 ? turned : 1 : 0) - visible[i]) * k;
+                double show = inside ? part[i] == 1 ? 1 - turned : part[i] == 2 ? turned : 1 : 0;
+                if (!tongue.empty() && B[i * 3] >= tongue[0]) show = inside || pos[i * 3 + 2] > front ? std::min(1.0, out) : 0;
+                visible[i] += (show - visible[i]) * k;
             }
         }
+        if (out > 0) {   // hide the skin behind the tongue, and a little beyond its edge, which gives it an outline
+            auto depth = [&R](const Nums& a, int i) { return R[2] * a[i] + R[5] * a[i + 1] + R[8] * a[i + 2]; };
+            std::vector<std::array<double, 13>> parts;   // for each corner x, y, depth, and how far it is in front of the face; then the size
+            for (int t = tongue[0]; t < tongue[0] + tongue[1]; t++) {
+                std::array<double, 13> q;
+                for (int j = 0; j < 3; j++) { const int p = T[t * 3 + j] * 3; const Two at = seen(c, p); q[j * 4] = at[0]; q[j * 4 + 1] = at[1]; q[j * 4 + 2] = depth(c, p); q[j * 4 + 3] = c[p + 2]; }
+                q[12] = (q[4] - q[0]) * (q[9] - q[1]) - (q[8] - q[0]) * (q[5] - q[1]);
+                if (std::abs(q[12]) > 1e-9) parts.push_back(q);
+            }
+            for (int i = skin[0]; i < skin[0] + skin[1]; i++) {
+                const Two at = seen(pos, i * 3);
+                const double z = depth(pos, i * 3);
+                double shown = 1;
+                for (const auto& q : parts) {
+                    const double x = at[0] - q[0], y = at[1] - q[1], v = (x * (q[9] - q[1]) - (q[8] - q[0]) * y) / q[12], u = ((q[4] - q[0]) * y - x * (q[5] - q[1])) / q[12];
+                    if (v >= -0.25 && u >= -0.25 && v + u <= 1.25 && z < q[2] + v * (q[6] - q[2]) + u * (q[10] - q[2]) && q[3] + v * (q[7] - q[3]) + u * (q[11] - q[3]) > front) { shown = 0; break; }
+                }
+                visible[i] += (shown - visible[i]) * k;
+            }
+        } else if (covered) std::fill_n(visible.begin() + skin[0], skin[1], 1.0);
+        covered = out > 0;
     }
 
     void turnEye(int side, double x0) {   // every eyeball dot sits on a ball that turns behind the lids

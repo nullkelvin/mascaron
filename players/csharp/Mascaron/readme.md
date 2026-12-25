@@ -35,7 +35,7 @@ For Unity, add [MascaronFace.cs](https://github.com/nullkelvin/mascaron/blob/mai
 ## Tell it what to do
 
 ```csharp
-player.Express("smile");                 // 20 expressions, or mix your own
+player.Express("smile");                 // 21 expressions, or mix your own
 player.Mime("Nice to meet you!", "en");  // moves the lips, silently
 player.Learn("ro.lang");                 // 41 more languages, a small file each
 player.Mime("Bună ziua!", "ro");

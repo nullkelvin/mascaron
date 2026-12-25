@@ -52,7 +52,7 @@ def read(data):
         at += 4 * n
     eyes = {side: {**eye, "shadow": list(range(eye["shadow"]))} for side, eye in meta["eyes"].items()}
     rig = {"points": _numbers(parts["MESH"]), "triangles": _numbers(parts["TRIS"]), "bind": _numbers(parts["BIND"]), "shapes": shapes,
-           "groups": meta["groups"], "contours": meta["contours"], "eyes": eyes}  # fmt: skip
+           "groups": meta["groups"], "contours": meta["contours"], "eyes": eyes, **({"tongue": meta["tongue"]} if "tongue" in meta else {})}  # fmt: skip
     return {"name": meta["name"], "count": meta["count"], "positions": _numbers(parts["DOTP"]), "colors": _numbers(parts["DOTC"]),
             "normals": _numbers(parts["DOTN"]), "sizes": _numbers(parts["DOTS"]), "rig": rig}  # fmt: skip
 

@@ -514,10 +514,13 @@ fn mouth(s: &Surface, f: &Frame, skin: &Block, shapes: &mut Vec<(String, Vec<V3>
     p.iter_mut().for_each(|p| p[2] += behind_lips);
     let ahead = ahead + behind_lips;
     let light = (quantile(&mut skin.colours.iter().map(|&c| dot(c, LUMA)).collect::<Vec<_>>(), 0.9) / 185.0).clamp(0.6, 1.05);
+    // a black-and-white photo gets a grey tongue
+    let vivid = (quantile(&mut skin.colours.iter().map(|c| c[0].max(c[1]).max(c[2]) - c[0].min(c[1]).min(c[2])).collect::<Vec<_>>(), 0.9) / 12.0).min(1.0);
+    let grey = |c: V3| add(scale([dot(c, LUMA); 3], 1.0 - vivid), scale(c, vivid));
     let mut b = Block { name: "mouth", ..Block::default() };
     for (p, t) in p.iter().zip(&lib.teeth) {
         let shade = if gum(t) { 1.0 } else { ((p[2] - ahead + 546.0) / 430.0).clamp(0.35, 1.0) * (1.0 - 0.0011 * (p[0] - lips[0]).abs()) };
-        b.colours.push(scale([t[6], t[7], t[8]], shade * light));
+        b.colours.push(scale(if gum(t) { grey([t[6], t[7], t[8]]) } else { [t[6], t[7], t[8]] }, shade * light));
         b.normals.push(turn(&straight, [t[3], t[4], t[5]]));
         b.sizes.push(0.66);
     }
@@ -550,7 +553,7 @@ fn mouth(s: &Surface, f: &Frame, skin: &Block, shapes: &mut Vec<(String, Vec<V3>
         let n = if n[1] + n[2] < 0.0 { scale(n, -1.0) } else { n };
         let groove = v / 0.12;
         let shade = 0.5 + 0.4 * n[2] + 0.25 * n[1] - 0.18 * exp(-groove * groove) + 0.0004 * (all[i][2] - ahead + 286.0);
-        b.colours.push(scale([200.0, 96.0, 98.0], shade.clamp(0.35, 1.1) * chance.between(0.93, 1.05) * light));
+        b.colours.push(scale(grey([200.0, 96.0, 98.0]), shade.clamp(0.35, 1.1) * chance.between(0.93, 1.05) * light));
         b.normals.push(n);
         b.sizes.push(0.85);
     }
@@ -611,7 +614,82 @@ fn mouth(s: &Surface, f: &Frame, skin: &Block, shapes: &mut Vec<(String, Vec<V3>
         b.weights.push(if first { [1.0 - fu - fv, fv, fu] } else { [1.0 - fu, 1.0 - fv, fu + fv - 1.0] });
     }
     b.places = p.into_iter().chain(keep.iter().map(|&i| all[i])).collect();
+    hanging_tongue(&mut b, &mut points, &mut triangles, shapes, |c| scale(grey(c), light), chance);
     (b, points, triangles)
+}
+
+/// The second tongue has this many control points from back to tip and from side to side, and so many triangles, the last ones of the face.
+const HANGING: (usize, usize) = (8, 5);
+pub const HANGING_TRIANGLES: usize = 2 * (HANGING.0 - 1) * (HANGING.1 - 1);
+
+/// A second tongue, which hangs over the lower lip and fits this person's open grin. It waits below the mouth, where no player shows it, until `tongueShow` moves it out.
+#[inline(never)]
+fn hanging_tongue(
+    b: &mut Block, points: &mut Vec<V3>, triangles: &mut Vec<[usize; 3]>, shapes: &mut Vec<(String, Vec<V3>)>, tint: impl Fn(V3) -> V3, chance: &mut Chance,
+) {
+    let pull = |name: &str, i: usize| shapes.iter().find(|s| s.0 == name).unwrap().1[i];
+    let grin = |i: usize| add(add(points[i], scale(pull("jawOpen", i), 0.5)), scale(add(pull("smileL", i), pull("smileR", i)), 0.8));
+    let (inner, lip, low, jaw) = (grin(14), grin(16), grin(17), pull("jawOpen", 17));
+    let (front, wide) = (inner[2].max(lip[2]), 0.235 * (points[291][0] - points[61][0]));
+    // its middle from back to tip: height, depth, half width
+    let rows = [
+        [inner[1] + 75.0, inner[2] - 190.0, 0.9 * wide],
+        [inner[1] + 55.0, front - 50.0, 0.97 * wide],
+        [inner[1] + 26.0, front + 42.0, wide],
+        [low[1] + 15.0, front + 58.0, 0.98 * wide],
+        [low[1] - 85.0, front + 18.0, 0.66 * wide],
+    ];
+    let place = |u: f64, v: f64| -> V3 {
+        let at = (u * 4.0).min(3.0).floor();
+        let (t, i) = (u * 4.0 - at, at as usize);
+        let [y, z, w] = [0, 1, 2].map(|k| {
+            let [a, b, c, d] = [rows[i.saturating_sub(1)][k], rows[i][k], rows[i + 1][k], rows[(i + 2).min(4)][k]];
+            b + 0.5 * t * (c - a + t * (2.0 * a - 5.0 * b + 4.0 * c - d + t * (3.0 * (b - c) + d - a)))
+        });
+        let (tip, side) = ((u - 0.55).max(0.0) / 0.45, v * v);
+        [inner[0] + v * w, y + tip * tip * (14.0 * side + 44.0 * side * side) - 8.0 * side, z - 30.0 * side - 8.0 * exp(-side / 0.06)]
+    };
+    let hidden = |p: V3| add(sub(p, scale(jaw, 0.5)), [0.0, -350.0, -240.0]);
+
+    let (first, corner) = (triangles.len(), points.len());
+    let (long, across) = (HANGING.0 - 1, HANGING.1 - 1);
+    let at = |r: usize, c: usize| corner + r * HANGING.1 + c;
+    for r in 0..long {
+        for c in 0..across {
+            triangles.extend([[at(r, c), at(r, c + 1), at(r + 1, c)], [at(r, c + 1), at(r + 1, c), at(r + 1, c + 1)]]);
+        }
+    }
+    let mut out = vec![[0.0; 3]; corner];
+    out[corner - 15..].fill([0.0, -450.0, -100.0]); // the tongue for talking makes room
+    for r in 0..=long {
+        points.extend((0..=across).map(|c| hidden(place(r as f64 / long as f64, 2.0 * c as f64 / across as f64 - 1.0))));
+    }
+    out.resize(points.len(), [0.0, 350.0, 240.0]);
+    for (name, moves) in shapes.iter_mut() {
+        moves.resize(points.len(), if name == "jawOpen" { jaw } else { [0.0; 3] });
+    }
+    shapes.push(("tongueShow".into(), out));
+
+    const TRIES: usize = 14000;
+    let us = chance.parts(TRIES);
+    let vs: Vec<f64> = (0..TRIES).map(|_| chance.between(-1.0, 1.0)).collect();
+    let all: Vec<V3> = us.iter().zip(&vs).map(|(&u, &v)| place(u, v)).collect();
+    for i in spread_out(&all, &[13.5; TRIES]) {
+        let (u, v, e) = (us[i], vs[i], 5e-3);
+        let n = unit(cross(sub(place((u + e).min(1.0), v), place((u - e).max(0.0), v)), sub(place(u, v + e), place(u, v - e))));
+        let n = if n[1] + n[2] < 0.0 { scale(n, -1.0) } else { n };
+        let shade = 0.44 + 0.48 * n[2] + 0.42 * n[1] - 0.2 * v * v * v * v - 0.3 * exp(-v * v / 0.04); // darker at the sides and along the middle
+        let deep = 0.62 + 0.38 * (u / 0.36).min(1.0);
+        b.colours.push(scale(tint([246.0, 120.0, 122.0]), shade.clamp(0.3, 1.1) * deep * chance.between(0.93, 1.05)));
+        b.normals.push(n);
+        b.sizes.push(0.85);
+        b.places.push(hidden(all[i]));
+        let (r, c) = (((u * long as f64) as usize).min(long - 1), (((v + 1.0) * 0.5 * across as f64) as usize).min(across - 1));
+        let (fu, fv) = (u * long as f64 - r as f64, (v + 1.0) * 0.5 * across as f64 - c as f64);
+        let near = fu + fv <= 1.0;
+        b.triangles.push(first + 2 * (r * across + c) + !near as usize);
+        b.weights.push(if near { [1.0 - fu - fv, fv, fu] } else { [1.0 - fu, 1.0 - fv, fu + fv - 1.0] });
+    }
 }
 
 /// Height of the upper teeth's edge if the photo shows them, in the final frame.

@@ -21,20 +21,20 @@ For any other toolkit, call `step` and `paint` yourself: `paint` fills a plain b
 | Language | |
 |---|---|
 | JavaScript | `npm install mascaron` |
-| Swift | in Xcode, *Add Package Dependencies*: `https://github.com/nullkelvin/mascaron`. In a `Package.swift`: `.package(url: "https://github.com/nullkelvin/mascaron", from: "0.1.0")` |
-| Kotlin | `implementation("dev.mascaron:mascaron-compose:0.1.0")`, or `mascaron-android` for views |
-| Java | `implementation("dev.mascaron:mascaron-swing:0.1.0")`, or `mascaron` without Swing |
+| Swift | in Xcode, *Add Package Dependencies*: `https://github.com/nullkelvin/mascaron`. In a `Package.swift`: `.package(url: "https://github.com/nullkelvin/mascaron", from: "0.2.0")` |
+| Kotlin | `implementation("dev.mascaron:mascaron-compose:0.2.0")`, or `mascaron-android` for views |
+| Java | `implementation("dev.mascaron:mascaron-swing:0.2.0")`, or `mascaron` without Swing |
 | C# | `dotnet add package Mascaron.Wpf`, or `Mascaron` without WPF. For Unity, copy the `.cs` files of [csharp/Mascaron](csharp/Mascaron) and [csharp/Unity](csharp/Unity) |
 | Dart | `flutter pub add mascaron` |
 | Rust | `cargo add mascaron mascaron-egui`, or `mascaron-iced` for iced |
 | Python | `pip install "mascaron-player[qt]"`, or `mascaron-player` without Qt |
-| C++ | copy [mascaron.hpp](https://raw.githubusercontent.com/nullkelvin/mascaron/0.1.0/players/cpp/mascaron.hpp), and [mascaron_qt.hpp](https://raw.githubusercontent.com/nullkelvin/mascaron/0.1.0/players/cpp/mascaron_qt.hpp) for Qt. Or with CMake, see below |
+| C++ | copy [mascaron.hpp](https://raw.githubusercontent.com/nullkelvin/mascaron/0.2.0/players/cpp/mascaron.hpp), and [mascaron_qt.hpp](https://raw.githubusercontent.com/nullkelvin/mascaron/0.2.0/players/cpp/mascaron_qt.hpp) for Qt. Or with CMake, see below |
 
 With CMake:
 
 ```cmake
 include(FetchContent)
-FetchContent_Declare(mascaron GIT_REPOSITORY https://github.com/nullkelvin/mascaron GIT_TAG 0.1.0 GIT_SHALLOW ON SOURCE_SUBDIR players/cpp)
+FetchContent_Declare(mascaron GIT_REPOSITORY https://github.com/nullkelvin/mascaron GIT_TAG 0.2.0 GIT_SHALLOW ON SOURCE_SUBDIR players/cpp)
 FetchContent_MakeAvailable(mascaron)
 target_link_libraries(app PRIVATE mascaron::mascaron)
 ```
@@ -150,7 +150,7 @@ The names are the same everywhere. C# starts them with a capital letter. Rust ha
 
 ### Names of the expressions
 
-- **Happy:** `smile` `laugh` `smirk` `shy` `kiss`
+- **Happy:** `smile` `laugh` `smirk` `cheeky` (😜) `shy` `kiss`
 - **Upset:** `surprised` `fear` `sad` `pain` `angry` `disgust` `contempt` `pout`
 - **Mind:** `thinking` `confused` `sceptical` `bored` `eyeroll`
 - **Tired:** `sleepy` `yawn`
@@ -162,7 +162,7 @@ These names go into `shape()`, with weights normally from 0 to 1. Those in the f
 
 - **Both or one side:** `smile` `frown` `dimple` `upperUp` `lowerDown` `stretch` `blink` `squint` `eyeWide` `browInner` `browOuter` `browDown` `sneer`
 - **Mouth and cheeks:** `jawOpen` `funnel` `pucker` `shrug` `bite` `puff` `mouthLeft` `mouthRight` `lipsShut` `lowerLipUp`
-- **Tongue:** `tongueUp` `tongueOut` `tongueBack` `tongueHigh`
+- **Tongue:** `tongueUp` `tongueOut` `tongueBack` `tongueHigh` for speech, and `tongueShow`, which hangs it over the lower lip. That one needs an open mouth, with `jawOpen` at about 0.5
 
 Three more move by themselves: `mouthClose` lets the lips meet while the jaw is open, and `lidsUp` and `lidsDown` follow the eyes.
 

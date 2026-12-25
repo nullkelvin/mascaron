@@ -1,6 +1,6 @@
 name: mascaron
 description: A living face made of dots for Flutter. It looks around, thinks, laughs and moves its lips in 42 languages.
-version: 0.1.0
+version: 0.2.0
 homepage: https://mascaron.dev
 repository: https://github.com/nullkelvin/mascaron/tree/main/players/dart
 issue_tracker: https://github.com/nullkelvin/mascaron/issues

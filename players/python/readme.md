@@ -36,7 +36,7 @@ This package only shows faces. To make one from a photo, install [mascaron](http
 ## Tell it what to do
 
 ```python
-player.express("smile")                 # 20 expressions, or mix your own
+player.express("smile")                 # 21 expressions, or mix your own
 player.mime("Nice to meet you!", "en")  # moves the lips, silently
 player.learn("ro.lang")                 # 41 more languages, a small file each
 player.mime("Bună ziua!", "ro")

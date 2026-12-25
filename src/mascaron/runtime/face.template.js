@@ -179,6 +179,14 @@
       };
     },
     smirk: { smileL: 0.68, dimpleL: 0.35, smileR: 0.1, lipsShut: 0.75, squintL: 0.45, squintR: 0.2, blink: 0.1, browOuterR: 0.4, head: [-0.07, -0.01, 0.07], look: [0.14, 0] },
+    cheeky(t) {
+      // a grin, and every few seconds a wink with the tongue out for one second
+      const c = t % 5.2, out = hump(c, 0, 0.2, 1, 1.25);
+      return {
+        smile: 0.8, upperUp: 0.1, jawOpen: 0.08 + 0.42 * out, tongueShow: out * (1 + 0.05 * Math.sin(t * 6.3)), blinkL: 0.82 * out, squintL: 0.25, browDownL: 0.2 * out,
+        browOuterR: 0.2 + 0.7 * out, browInnerR: 0.4 * out, eyeWideR: 0.45 * out, head: [0.05 * Math.sin(t * 1.1), -0.03 * out, 0.05 + 0.08 * out + 0.03 * Math.sin(t * 2.1)]
+      };
+    },
     shy(t) {
       // looks away, peeks up, looks away again
       const c = t % 5, peek = hump(c, 2.4, 2.8, 3.7, 4.1);
@@ -267,7 +275,7 @@
   };
   const NAMES = Object.keys(EXPRESSIONS);
   const TOUR = [['smile', 2.6], ['talk', 6.5], ['laugh', 5.4], ['thinking', 6.2], ['surprised', 2.2], ['fear', 3.4], ['neutral', 1], ['confused', 2.4], ['sceptical', 2.4], ['eyeroll', 3], ['contempt', 2.2],
-    ['angry', 2.2], ['disgust', 2], ['pain', 2.8], ['sad', 2.6], ['neutral', 1], ['shy', 4.8], ['smirk', 2.2], ['kiss', 2.9], ['pout', 1.8], ['bored', 5.6], ['yawn', 5.8], ['sleepy', 5], ['neutral', 1.5]];
+    ['angry', 2.2], ['disgust', 2], ['pain', 2.8], ['sad', 2.6], ['neutral', 1], ['shy', 4.8], ['smirk', 2.2], ['cheeky', 2.6], ['kiss', 2.9], ['pout', 1.8], ['bored', 5.6], ['yawn', 5.8], ['sleepy', 5], ['neutral', 1.5]];
 
 /*SPEECH*/
   // ---- Dot animations --------------------------------------------------------------------------
@@ -525,7 +533,7 @@
 
   // ---- Rig: control points move, dots follow -------------------------------------------------
   function createRig(data) {
-    const { points, triangles, bind, shapes, groups, contours, eyes } = data.rig;
+    const { points, triangles, bind, shapes, groups, contours, eyes, tongue } = data.rig;
     const count = data.count, nP = points.length / 3, nT = triangles.length / 3;
     const rest = Float32Array.from(points, v => v / 1000), cur = rest.slice();
     const pos = Float32Array.from(data.positions, v => v / 1000), restPos = pos.slice();
@@ -549,6 +557,7 @@
       return out;
     }
     const light0 = lit(new Float32Array(nP)), light1 = new Float32Array(nP);
+    let covered = false;
 
     // Dots behind an opening (eyeballs, teeth, tongue) show only inside it, as seen from the current angle.
     const openings = [['eyeR', 'eyeR'], ['eyeL', 'eyeL'], ['mouth', 'mouth']].map(([g, c]) => ({ from: groups[g][0], n: groups[g][1], ring: contours[c], px: [], py: [] }));
@@ -599,6 +608,8 @@
         for (let i = groups[g][0], e = i + groups[g][1]; i < e; i++) live[i * 2] = on;
       }
       const turned = eyes ? Math.max(0, Math.min(1, (Math.hypot(look[0], look[1]) - 0.1) / 0.15)) : 0;
+      // The tongue that hangs out shows only while tongueShow pulls it: inside the mouth or in front of the lower lip, where it hides the skin.
+      const out = tongue && weights.tongueShow > 0.01 ? weights.tongueShow : 0, front = cur[contours.mouth.reduce((a, b) => cur[b * 3 + 1] < cur[a * 3 + 1] ? b : a) * 3 + 2];
       for (const o of openings) {
         const m = o.ring.length;
         for (let i = 0; i < m; i++) {
@@ -611,8 +622,31 @@
           for (let a = 0, b = m - 1; a < m; b = a++) {
             if ((o.py[a] > y) !== (o.py[b] > y) && x < (o.px[b] - o.px[a]) * (y - o.py[a]) / (o.py[b] - o.py[a]) + o.px[a]) inside = 1 - inside;
           }
+          if (tongue && bind[i * 3] >= tongue[0]) inside = inside || pos[i * 3 + 2] > front ? Math.min(1, out) : 0;
           live[i * 2] += (inside * (part[i] === 1 ? 1 - turned : part[i] === 2 ? turned : 1) - live[i * 2]) * k;
         }
+      }
+      const [first, n] = groups.skin;
+      if (out) {
+        const list = [];
+        for (let t = tongue[0]; t < tongue[0] + tongue[1]; t++) {
+          const [a, b, c] = [0, 1, 2].map(j => { const p = triangles[t * 3 + j] * 3, z = sz(R, cur, p), f = 5.2 / (5.2 - z); return [sx(R, cur, p) * f, sy(R, cur, p) * f, z, cur[p + 2]]; });
+          const size = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]);
+          if (Math.abs(size) > 1e-9) list.push([a, b, c, size]);
+        }
+        for (let i = first; i < first + n; i++) {
+          const z = sz(R, pos, i * 3), f = 5.2 / (5.2 - z), x = sx(R, pos, i * 3) * f, y = sy(R, pos, i * 3) * f;
+          let shown = 1;
+          for (const [a, b, c, size] of list) {   // a little beyond its edge, which gives it an outline
+            const v = ((x - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (y - a[1])) / size, w = ((b[0] - a[0]) * (y - a[1]) - (x - a[0]) * (b[1] - a[1])) / size;
+            if (v >= -0.25 && w >= -0.25 && v + w <= 1.25 && z < a[2] + v * (b[2] - a[2]) + w * (c[2] - a[2]) && a[3] + v * (b[3] - a[3]) + w * (c[3] - a[3]) > front) { shown = 0; break; }
+          }
+          live[i * 2] += (shown - live[i * 2]) * k;
+        }
+        covered = true;
+      } else if (covered) {
+        for (let i = first; i < first + n; i++) live[i * 2] = 1;
+        covered = false;
       }
     }
     // "smile" means smileL and smileR

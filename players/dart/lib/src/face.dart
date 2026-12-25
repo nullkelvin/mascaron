@@ -93,6 +93,7 @@ class Face {
     count = meta['count'];
     groups = {for (final e in (meta['groups'] as Map).entries) e.key: ints(e.value)};
     contours = {for (final e in (meta['contours'] as Map).entries) e.key: ints(e.value)};
+    tongue = meta['tongue'] == null ? null : ints(meta['tongue']);
     for (final s in ['R', 'L']) {
       final eye = meta['eyes'][s];
       balls.add(nums(eye['ball']));
@@ -132,6 +133,9 @@ class Face {
   late final int count;
   late final Float64List positions, colors, normals, sizes, bind, points;
   late final List<int> triangles, mouth;
+
+  /// The first triangle of the tongue that hangs out, and how many it has. Null in faces from before 0.2.
+  late final List<int>? tongue;
   final List<Float64List> pull = [], balls = [];
   final List<int> shadow = [], under = [];
   late final Map<String, List<int>> groups, contours;

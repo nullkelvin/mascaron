@@ -88,6 +88,7 @@ public final class Face: @unchecked Sendable {
     public let name: String, count: Int
     let positions, colors, normals, sizes, bind, points: Numbers
     let triangles: [Int], pull: [[Double]], groups, contours: [String: [Int]]
+    let tongue: Range<Int>?   // its triangles, nil in faces from before 0.2
     let balls: [[Double]], shadow, under: [Int]   // right eye, left eye
     let shapes: [String], mouth: [Int], expressions: [String: Expression], names: [String], moveNames: [String], moves: [String: Move], habits: [Habit], visemes: [MouthShape], tour: [(String, Double)]
     let ipa: [String: [Double]], visemeNames, reading: [String: Any], text: String
@@ -126,6 +127,8 @@ public final class Face: @unchecked Sendable {
         positions = numbers("DOTP", 1000); colors = numbers("DOTC", 255); normals = numbers("DOTN", 100); sizes = numbers("DOTS", 100); bind = numbers("BIND"); points = numbers("MESH", 1000)
         let t = numbers("TRIS"), counts = numbers("SHPN"), all = numbers("SHPS")
         triangles = (0..<t.count).map { Int(t[$0]) }
+        let own = meta["tongue"].map { ints($0) } ?? []
+        tongue = own.count == 2 && own[0] >= 0 && own[1] >= 0 && own[0] + own[1] <= triangles.count / 3 ? own[0]..<own[0] + own[1] : nil
         var at = 0
         pull = (0..<counts.count).map { i in let n = Int(counts[i]) * 4; defer { at += n }; return (at..<at + n).map { all[$0] } }
         shapes = m["shapes"] as! [String]; mouth = ints(m["mouth"])

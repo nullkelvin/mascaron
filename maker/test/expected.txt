@@ -2,6 +2,6 @@
 #   plain     tests/head.jpg, without options
 #   options   the same with name Ana, eyes green, nose -3, 8000 dots, hair and expression kept
 #   pixels    maker/test/head.rgba (100 x 100 pixels, 4 bytes each) with force; without it, the face is too small
-plain 94f02dd969ca8caef5c1c8e7fcd09aa131ea7e6d4536fb7fd01d7118d0960441
-options fdcd684194de092d381d99f6c655e4901588ef3b0d99bfac7af4f0bf879b001c
-pixels ab58ee4dc942eab460a581c6aff39ba4666cfe0772ebc775ed58cf8a71af0d78
+plain 457634086e678c8f1d643c2cf284d9d0915f3024c21a4e5de98735a1d3827e3f
+options c851b130abad3924a9a638ab40b0123e5fdcd711874a5749ad4b76913b5d644d
+pixels 818a9ca0893c5bb65da1e182afd613f267471567a47e612c1394284df3fae8e0

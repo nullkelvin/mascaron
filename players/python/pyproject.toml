@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mascaron-player"
-version = "0.1.0"
+version = "0.2.0"
 description = "Shows a living face made of dots: in Qt, in pictures and in video"
 readme = "readme.md"
 license = "Apache-2.0"

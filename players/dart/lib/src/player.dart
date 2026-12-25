@@ -96,7 +96,7 @@ class Player {
   List<double>? _back, _lookAt, _spot;
   Float64List? _custom, _held;
   List<double> _glance = [0, 0], _seat = [0, 0, 0];
-  bool _touched = false, _loop = false, _hearing = false, _gone = false;
+  bool _touched = false, _loop = false, _hearing = false, _gone = false, _covered = false;
   String _expression = 'neutral';
   int _tour = -1;
   Line? _line;
@@ -119,7 +119,8 @@ class Player {
       _mouthClose = _shape('mouthClose'),
       _jawOpen = _shape('jawOpen'),
       _lipsShut = _shape('lipsShut'),
-      _lowerLipUp = _shape('lowerLipUp');
+      _lowerLipUp = _shape('lowerLipUp'),
+      _tongueShow = _shape('tongueShow');
   late final List<int> _wide = _both('eyeWide'), _smile = _both('smile'), _sneer = _both('sneer'), _inner = _both('browInner'), _outer = _both('browOuter');
   List<int> _both(String name) => [_shape('${name}L'), _shape('${name}R')];
   double _random() => (_seed = _seed * 48271 % 2147483647) / 2147483647;
@@ -676,6 +677,14 @@ class Player {
     // Dots behind an opening (eyeballs, teeth, tongue) show only inside it, as seen from the current angle.
     _rotation(_yaw + _head[0], _pitch + _head[1], _head[2], r);
     final turned = clamp((sqrt(_eyes[0] * _eyes[0] + _eyes[1] * _eyes[1]) - 0.1) / 0.15, 0, 1);
+    // The tongue that hangs out shows only while tongueShow pulls it: inside the mouth or in front of the lower lip, where it hides the skin.
+    final tongue = face.tongue, skin = face.groups['skin']!, lips = face.contours['mouth']!;
+    final out = tongue != null && _tongueShow >= 0 && w[_tongueShow] > 0.01 ? w[_tongueShow] : 0.0;
+    var low = lips[0];
+    for (final q in lips) {
+      if (c[q * 3 + 1] < c[low * 3 + 1]) low = q;
+    }
+    final front = c[low * 3 + 2];
     for (final name in const ['eyeR', 'eyeL', 'mouth']) {
       final ring = face.contours[name]!, g = face.groups[name]!, m = ring.length, xs = Float64List(m), ys = Float64List(m);
       for (var i = 0; i < m; i++) {
@@ -690,16 +699,52 @@ class Player {
         for (var a = 0, b = m - 1; a < m; b = a++) {
           if ((ys[a] > y) != (ys[b] > y) && x < (xs[b] - xs[a]) * (y - ys[a]) / (ys[b] - ys[a]) + xs[a]) inside = !inside;
         }
-        visible[i] += ((inside
-                    ? (_part[i] == 1
-                        ? 1 - turned
-                        : _part[i] == 2
-                            ? turned
-                            : 1.0)
-                    : 0.0) -
-                visible[i]) *
-            k;
+        var show = inside ? 1.0 : 0.0;
+        if (tongue != null && b[i * 3] >= tongue[0]) {
+          show = inside || pos[i * 3 + 2] > front ? min(1.0, out) : 0.0;
+        } else if (_part[i] != 0) {
+          show *= _part[i] == 1 ? 1 - turned : turned;
+        }
+        visible[i] += (show - visible[i]) * k;
       }
+    }
+    if (out > 0) {
+      _cover(k, front, skin, tongue!);
+    } else if (_covered) {
+      visible.fillRange(skin[0], skin[0] + skin[1], 1);
+    }
+    _covered = out > 0;
+  }
+
+  void _cover(double k, double front, List<int> skin, List<int> tongue) {
+    // hides the skin behind the tongue, and a little beyond its edge, which gives it an outline
+    final r = turnedBy, c = _cur, t = face.triangles;
+    final parts = <Float64List>[]; // for each corner x, y, depth, and how far it is in front of the face; then the size
+    for (var f = tongue[0]; f < tongue[0] + tongue[1]; f++) {
+      final q = Float64List(13);
+      for (var j = 0; j < 3; j++) {
+        final p = t[f * 3 + j] * 3, z = r[2] * c[p] + r[5] * c[p + 1] + r[8] * c[p + 2], s = _camera / (_camera - z);
+        q[j * 4] = (r[0] * c[p] + r[3] * c[p + 1] + r[6] * c[p + 2]) * s;
+        q[j * 4 + 1] = (r[1] * c[p] + r[4] * c[p + 1] + r[7] * c[p + 2]) * s;
+        q[j * 4 + 2] = z;
+        q[j * 4 + 3] = c[p + 2];
+      }
+      q[12] = (q[4] - q[0]) * (q[9] - q[1]) - (q[8] - q[0]) * (q[5] - q[1]);
+      if (q[12].abs() > 1e-9) parts.add(q);
+    }
+    for (var i = skin[0]; i < skin[0] + skin[1]; i++) {
+      final p = i * 3, z = r[2] * pos[p] + r[5] * pos[p + 1] + r[8] * pos[p + 2], s = _camera / (_camera - z);
+      final x0 = (r[0] * pos[p] + r[3] * pos[p + 1] + r[6] * pos[p + 2]) * s, y0 = (r[1] * pos[p] + r[4] * pos[p + 1] + r[7] * pos[p + 2]) * s;
+      var shown = 1.0;
+      for (final q in parts) {
+        final x = x0 - q[0], y = y0 - q[1], v = (x * (q[9] - q[1]) - (q[8] - q[0]) * y) / q[12], u = ((q[4] - q[0]) * y - x * (q[5] - q[1])) / q[12];
+        if (v < -0.25 || u < -0.25 || v + u > 1.25) continue;
+        if (z < q[2] + v * (q[6] - q[2]) + u * (q[10] - q[2]) && q[3] + v * (q[7] - q[3]) + u * (q[11] - q[3]) > front) {
+          shown = 0;
+          break;
+        }
+      }
+      visible[i] += (shown - visible[i]) * k;
     }
   }
 

@@ -102,7 +102,7 @@ If the visitor's system asks for reduced motion, the intro, sway, natural blinki
 ## Expressions
 
 ```js
-face.express('laugh');       // any of the 20 names; it stays until the next one
+face.express('laugh');       // any of the 21 names; it stays until the next one
 face.blink();                // one blink, on top of the current expression
 face.wink();                 // or face.wink('left')
 face.look(0.6, 0.3);         // turn the eyes: right, up, from -1 to 1
@@ -273,5 +273,6 @@ face.destroy();         // remove it and free the graphics memory
 | `rig.shapes` | For each shape: `point, dx, dy, dz` of every control point it moves |
 | `rig.eyes` | For each eye: centre and radius of the ball, which dots are lid shadow, and how many dots at the end of the group replace that shadow when the eye turns |
 | `rig.contours` | Outline of the eyes and mouth, used to hide what's behind them |
+| `rig.tongue` | The tongue that hangs out: its first triangle and how many it has |
 
 `eyeR` is the eye on the left of the picture, because left and right are the person's own. The `lid` dots, most of the `mouth` dots and more than half of the eye dots are hidden at rest. If you draw the data yourself, show eye dots only inside their outline in `rig.contours`.

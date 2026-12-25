@@ -2,7 +2,7 @@
 
 use crate::marks::{EYE_L, EYE_R, MOUTH};
 use crate::math::round;
-use crate::rig::Made;
+use crate::rig::{Made, HANGING_TRIANGLES};
 use miniz_oxide::deflate::compress_to_vec;
 
 /// How faces of this version move: expressions, animations and habits. Comes from tools/behaviour.
@@ -99,12 +99,13 @@ pub fn write(name: &str, face: &Made) -> Vec<u8> {
         used.iter().for_each(|(i, m)| moves.extend([*i as i64, m[0], m[1], m[2]]));
     }
     let meta = format!(
-        "{{\"name\":{},\"count\":{count},\"groups\":{{{}}},\"contours\":{{\"eyeR\":{},\"eyeL\":{},\"mouth\":{}}},\"eyes\":{{{}}},\"shapes\":{},\"credits\":{}}}",
+        "{{\"name\":{},\"count\":{count},\"groups\":{{{}}},\"contours\":{{\"eyeR\":{},\"eyeL\":{},\"mouth\":{}}},\"tongue\":[{},{HANGING_TRIANGLES}],\"eyes\":{{{}}},\"shapes\":{},\"credits\":{}}}",
         text(name),
         groups.join(","),
         list(EYE_R),
         list(EYE_L),
         list(MOUTH),
+        face.triangles.len() - HANGING_TRIANGLES,
         eyes.join(","),
         list(face.shapes.iter().map(|s| text(&s.0))),
         text(CREDITS.trim())

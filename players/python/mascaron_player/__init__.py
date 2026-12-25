@@ -86,6 +86,8 @@ class Face:
         bind = numbers("BIND")
         self.points, self.triangles = numbers("MESH", 1000), numbers("TRIS").astype(int)
         self.corners, v, w = self.triangles[bind[:, 0].astype(int)], bind[:, 1] / 100, bind[:, 2] / 100
+        self.tongue = meta.get("tongue")  # its first triangle and how many it has, None in faces from before 0.2
+        self.of_tongue = bind[:, 0] >= (self.tongue[0] if self.tongue else math.inf)
         self.share = np.c_[1 - v - w, v, w]
         counts, moves = numbers("SHPN")[:, 0].astype(int), numbers("SHPS")
         self.pull = np.zeros((len(counts), len(self.points), 3))  # how far each shape moves each control point
@@ -306,6 +308,7 @@ class Player:
         self.base, self.weights, self.head, self.eyes, self.swayed = np.zeros(self.S), np.zeros(self.S), [0.0] * 3, [0.0] * 3, [0.0] * 2
         self.yaw = self.pitch = self.clock = 0.0
         self.touched, self.back, self.expression, self.custom, self.since, self.tour, self.tour_left = False, None, "neutral", None, 0.0, -1, 0.0
+        self.covered = False
         self.held = self.line = None
         self.line_at, self.heard, self.quiet, self.loop, self.hearing, self.sound, self.next_blink, self.lids = 0.0, 0.0, 0.0, False, False, None, 1.8, []
         self.look_at, self.spot, self.glance, self.next_glance, self.act, self.waiting, self.gone = None, None, (0, 0), 1.2, None, None, False
@@ -758,13 +761,32 @@ class Player:
             q = p @ R.T
             return q[:, :2] * (CAMERA / (CAMERA - q[:, 2:]))
 
+        # The tongue that hangs out shows only while tongueShow pulls it: inside the mouth or in front of the lower lip, where it hides the skin.
+        out = w[use["tongueShow"]] if f.tongue and "tongueShow" in use else 0.0
+        out, front = (out if out > 0.01 else 0.0), c[min(f.contours["mouth"], key=lambda p: c[p, 1]), 2]
         for where, ring in self.openings:  # eyeballs, teeth and tongue show only inside their opening
             r, q = seen(c[ring]), seen(self.pos[where])
             s, x, y = np.roll(r, 1, 0), q[:, :1], q[:, 1:]
             with np.errstate(divide="ignore", invalid="ignore"):
                 hit = ((r[:, 1] > y) != (s[:, 1] > y)) & (x < (s[:, 0] - r[:, 0]) * (y - r[:, 1]) / (s[:, 1] - r[:, 1]) + r[:, 0])
-            show = (hit.sum(1) % 2) * np.array([1, 1 - turned, turned])[self.part[where]]
+            inside = hit.sum(1) % 2
+            show = inside * np.array([1, 1 - turned, turned])[self.part[where]]
+            show = np.where(f.of_tongue[where], (inside | (self.pos[where][:, 2] > front)) * min(1, out), show)
             self.visible[where] += (show - self.visible[where]) * k
+        first, n = f.groups["skin"]
+        if out:  # hides the skin behind the tongue, and a little beyond its edge, which gives it an outline
+            skin, shown = self.pos[first : first + n], np.ones(n)
+            at, z = seen(skin), skin @ R[2]
+            for a, b, d in f.triangles[f.tongue[0] : sum(f.tongue)]:
+                (p, q, r), (pz, qz, rz), (pa, qa, ra) = seen(c[[a, b, d]]), c[[a, b, d]] @ R[2], c[[a, b, d], 2]
+                size, x, y = (q[0] - p[0]) * (r[1] - p[1]) - (r[0] - p[0]) * (q[1] - p[1]), at[:, 0] - p[0], at[:, 1] - p[1]
+                if abs(size) > 1e-9:
+                    v, u = (x * (r[1] - p[1]) - (r[0] - p[0]) * y) / size, ((q[0] - p[0]) * y - x * (q[1] - p[1])) / size
+                    shown[(v >= -0.25) & (u >= -0.25) & (v + u <= 1.25) & (z < pz + v * (qz - pz) + u * (rz - pz)) & (pa + v * (qa - pa) + u * (ra - pa) > front)] = 0
+            self.visible[first : first + n] += (shown - self.visible[first : first + n]) * k
+        elif self.covered:
+            self.visible[first : first + n] = 1
+        self.covered = bool(out)
 
     def _turn_eye(self, side, x0):  # every eyeball dot sits on a ball that turns behind the lids
         first, n = self.face.groups["eye" + side]

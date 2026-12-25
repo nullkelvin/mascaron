@@ -34,7 +34,7 @@ It has no dependencies, and types for TypeScript are included. It also runs in N
 ## Tell it what to do
 
 ```js
-player.express('smile');                 // 20 expressions, or mix your own
+player.express('smile');                 // 21 expressions, or mix your own
 player.mime('Nice to meet you!', 'en');  // moves the lips, silently
 await player.learn('ro.lang');           // 41 more languages, a small file each
 player.mime('Bună ziua!', 'ro');

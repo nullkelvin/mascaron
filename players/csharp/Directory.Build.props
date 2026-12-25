@@ -1,7 +1,7 @@
 <Project>
   <!-- The same for every package in this folder -->
   <PropertyGroup>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <Authors>nullkelvin</Authors>
     <Copyright>Copyright 2026 The Mascaron authors</Copyright>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>

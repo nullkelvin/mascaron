@@ -241,7 +241,7 @@ export class Player {
     this.seed = options.seed || 1 + Math.floor(Math.random() * 2147483645);
     this.pos = face.positions.slice(); this.visible = new Float64Array(n).fill(1); this.light = new Float64Array(n).fill(1);
     this.base = new Float64Array(S); this.weights = new Float64Array(S); this.head = [0, 0, 0]; this.eyes = [0, 0, 0];
-    this.yaw = this.pitch = this.clock = 0; this.touched = false; this.back = null; this.swayed = [0, 0];
+    this.yaw = this.pitch = this.clock = 0; this.touched = this.covered = false; this.back = null; this.swayed = [0, 0];
     this.expression = 'neutral'; this.custom = null; this.since = 0; this.tour = -1; this.tourLeft = 0;
     this.held = null; this.line = null; this.lineAt = this.heard = this.quiet = 0; this.loop = this.hearing = false; this.nextBlink = 1.8; this.lids = [];
     this.lookAt = null; this.spot = null; this.glance = [0, 0]; this.nextGlance = 1.2; this.act = this.waiting = null; this.gone = false;
@@ -505,13 +505,34 @@ export class Player {
     // Dots behind an opening (eyeballs, teeth, tongue) show only inside it, as seen from the current angle.
     const R = this.R = rotation(this.yaw + this.head[0], this.pitch + this.head[1], this.head[2]), turned = clamp((Math.hypot(look[0], look[1]) - 0.1) / 0.15, 0, 1);
     const seen = (a, i) => { const s = CAMERA / (CAMERA - (R[2] * a[i] + R[5] * a[i + 1] + R[8] * a[i + 2])); return [(R[0] * a[i] + R[3] * a[i + 1] + R[6] * a[i + 2]) * s, (R[1] * a[i] + R[4] * a[i + 1] + R[7] * a[i + 2]) * s]; };
+    // The tongue that hangs out shows only while tongueShow pulls it: inside the mouth or in front of the lower lip, where it hides the skin.
+    const out = f.tongue && w[use.tongueShow] > 0.01 ? w[use.tongueShow] : 0, front = c[f.contours.mouth.reduce((a, b) => (c[b * 3 + 1] < c[a * 3 + 1] ? b : a)) * 3 + 2];
     for (const o of this.openings) {
       const ring = o.ring.map(p => seen(c, p * 3)), m = ring.length;
       for (let i = o.from; i < o.from + o.n; i++) {
         const [x, y] = seen(pos, i * 3); let inside = 0;
         for (let a = 0, b = m - 1; a < m; b = a++) if ((ring[a][1] > y) !== (ring[b][1] > y) && x < (ring[b][0] - ring[a][0]) * (y - ring[a][1]) / (ring[b][1] - ring[a][1]) + ring[a][0]) inside = 1 - inside;
+        if (f.tongue && B[i * 3] >= f.tongue[0]) inside = inside || pos[i * 3 + 2] > front ? Math.min(1, out) : 0;
         this.visible[i] += (inside * (this.part[i] === 1 ? 1 - turned : this.part[i] === 2 ? turned : 1) - this.visible[i]) * k;
       }
+    }
+    const [first, n] = f.groups.skin;
+    if (out) this.cover(k, seen, first, n, front); else if (this.covered) this.visible.fill(1, first, first + n);
+    this.covered = !!out;
+  }
+  cover(k, seen, first, n, front) {   // hides the skin behind the tongue and a little beyond its edge, which gives it an outline
+    const f = this.face, T = f.triangles, c = this.cur, pos = this.pos, R = this.R, depth = (a, i) => R[2] * a[i] + R[5] * a[i + 1] + R[8] * a[i + 2], list = [];
+    for (let t = f.tongue[0]; t < f.tongue[0] + f.tongue[1]; t++) {
+      const [a, b, d] = [0, 1, 2].map(j => { const p = T[t * 3 + j] * 3; return [...seen(c, p), depth(c, p), c[p + 2]]; }), size = (b[0] - a[0]) * (d[1] - a[1]) - (d[0] - a[0]) * (b[1] - a[1]);
+      if (Math.abs(size) > 1e-9) list.push([a, b, d, size]);
+    }
+    for (let i = first; i < first + n; i++) {
+      const [x, y] = seen(pos, i * 3), z = depth(pos, i * 3);
+      const hidden = list.some(([a, b, d, size]) => {
+        const v = ((x - a[0]) * (d[1] - a[1]) - (d[0] - a[0]) * (y - a[1])) / size, q = ((b[0] - a[0]) * (y - a[1]) - (x - a[0]) * (b[1] - a[1])) / size;
+        return v >= -0.25 && q >= -0.25 && v + q <= 1.25 && z < a[2] + v * (b[2] - a[2]) + q * (d[2] - a[2]) && a[3] + v * (b[3] - a[3]) + q * (d[3] - a[3]) > front;
+      });
+      this.visible[i] += ((hidden ? 0 : 1) - this.visible[i]) * k;
     }
   }
   turnEye(side, x0) {   // every eyeball dot sits on a ball that turns behind the lids

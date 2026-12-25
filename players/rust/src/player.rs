@@ -137,6 +137,7 @@ pub struct Player {
     act: Option<Act>,
     waiting: Option<Act>,
     gone: bool,
+    covered: bool,
 
     // Head and eyes
     yaw: f64,
@@ -233,6 +234,7 @@ impl Player {
             act: None,
             waiting: None,
             gone: false,
+            covered: false,
             yaw: 0.0,
             pitch: 0.0,
             back: None,
@@ -1211,21 +1213,55 @@ impl Player {
             let s = 5.2 / (5.2 - z);
             [x * s, y * s]
         };
+        // The tongue that hangs out shows only while tongueShow pulls it: inside the mouth or in front of the lower lip, where it hides the skin.
+        let lips = &face.openings[2].1;
+        let low = lips.iter().skip(1).fold(lips[0], |low, &p| if self.points[p * 3 + 1] < self.points[low * 3 + 1] { p } else { low });
+        let front = self.points[low * 3 + 2];
+        let tongue = face.tongue.as_ref().map(|(t, shape)| (t, self.weights[*shape])).filter(|(_, out)| *out > 0.01);
         for (which, ((from, count), edge)) in face.openings.iter().enumerate() {
             let ring: Vec<Two> = edge.iter().map(|&p| seen(&self.points, p)).collect();
             for i in *from..from + count {
-                let to = if !inside(&ring, seen(&self.pos, i)) {
+                let hanging = face.tongue.as_ref().is_some_and(|(t, _)| face.bind[i].0 >= t.start);
+                let to = if !inside(&ring, seen(&self.pos, i)) && !(hanging && self.pos[i * 3 + 2] > front) {
                     0.0
                 } else {
                     match face.eyes.get(which) {
                         Some(e) if i - from < e.shadow => 1.0 - turned,
                         Some(e) if i >= from + count - e.under => turned,
+                        _ if hanging => tongue.as_ref().map_or(0.0, |(_, out)| out.min(1.0)),
                         _ => 1.0,
                     }
                 };
                 self.visible[i] += (to - self.visible[i]) * k;
             }
         }
+        let skin = face.skin.0..face.skin.0 + face.skin.1;
+        if let Some((t, _)) = &tongue {
+            // hides the skin behind the tongue, and a little beyond its edge, which gives it an outline
+            let depth = |a: &[f64], i: usize| r[2] * a[i * 3] + r[5] * a[i * 3 + 1] + r[8] * a[i * 3 + 2];
+            let corner = |p: usize| (seen(&self.points, p), depth(&self.points, p), self.points[p * 3 + 2]);
+            let parts: Vec<_> = face.triangles[(*t).clone()]
+                .iter()
+                .map(|t| {
+                    let [a, b, d] = t.map(corner);
+                    let (b, d) = (([b.0[0] - a.0[0], b.0[1] - a.0[1]], b.1 - a.1, b.2 - a.2), ([d.0[0] - a.0[0], d.0[1] - a.0[1]], d.1 - a.1, d.2 - a.2));
+                    (a, b, d, b.0[0] * d.0[1] - d.0[0] * b.0[1])
+                })
+                .filter(|t| t.3.abs() > 1e-9)
+                .collect();
+            for i in skin {
+                let (at, z) = (seen(&self.pos, i), depth(&self.pos, i));
+                let hidden = parts.iter().any(|(a, b, d, size)| {
+                    let (x, y) = (at[0] - a.0[0], at[1] - a.0[1]);
+                    let (v, u) = ((x * d.0[1] - d.0[0] * y) / size, (b.0[0] * y - x * b.0[1]) / size);
+                    v >= -0.25 && u >= -0.25 && v + u <= 1.25 && z < a.1 + v * b.1 + u * d.1 && a.2 + v * b.2 + u * d.2 > front
+                });
+                self.visible[i] += (if hidden { 0.0 } else { 1.0 } - self.visible[i]) * k;
+            }
+        } else if self.covered {
+            self.visible[skin].fill(1.0);
+        }
+        self.covered = tongue.is_some();
     }
 
     /// Every eyeball dot sits on a ball that turns behind the lids.

@@ -17,7 +17,7 @@ The content is a row of parts. Each has a name of 4 letters, a length (4 bytes) 
 
 | Part | What | Unit |
 |---|---|---|
-| `META` | JSON: name, count, groups, contours, eyes, shapes, credits | |
+| `META` | JSON: name, count, groups, contours, tongue, eyes, shapes, credits | |
 | `DOTP` | Where each dot is: x right, y up, z to the viewer | 1/1000 |
 | `DOTC` | Its colour: red, green, blue | 1/255 |
 | `DOTN` | The direction its skin faces | 1/100 |
@@ -32,6 +32,8 @@ The content is a row of parts. Each has a name of 4 letters, a length (4 bytes) 
 **Number parts** start with how many rows there are (4 bytes) and how many columns (1 byte). Then comes one column after another: 1 byte that says 0 for plain numbers or 1 for steps from one number to the next, all low bytes, all high bytes. The numbers are 16 bits wide and have a sign; steps wrap around.
 
 **Groups** say which dots belong together, as first dot and how many: `skin`, `eyeR`, `eyeL`, `lidR`, `lidL`, `mouth`. Left and right are the person's own. In an eye, the first `shadow` dots are the shade of the lid and the last `under` dots are the clean eyeball that shows when the eye turns.
+
+**The mouth** hides its teeth and tongue outside of its contour. There are two tongues: one for talking, and one that hangs out. `tongue` says which triangles are the second one: the first and how many. Its dots show only while the shape `tongueShow` is above 0.01, as strongly as that shape, up to 1: inside the contour, and wherever they are further in front than the contour's lowest point. Meanwhile its triangles hide the skin behind them, wherever they are that far in front, up to a quarter of a triangle beyond their edge. Faces from before version 0.2 have neither `tongue` nor `tongueShow`.
 
 ## Movement
 
@@ -68,6 +70,6 @@ A dot animation's inputs are its progress (0 on the face, 1 gone), the seconds s
 
 Blinks and small movements use one random generator: `seed = seed × 48271 mod 2147483647`, and the result is `seed / 2147483647`. The same seed gives the same face at the same moment in every language.
 
-`spec/tests/moments.json` holds a 52-second script and what must come out of it; `pictures.json` does the same for all animations. `players/check.sh` runs every player against both.
+`spec/tests/moments.json` holds a 56-second script and what must come out of it; `pictures.json` does the same for all animations. `players/check.sh` runs every player against both.
 
 `tools/behaviour/all.sh` rebuilds the movement data from the web player, then the sample face and these tests.

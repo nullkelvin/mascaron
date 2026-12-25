@@ -17,6 +17,6 @@ face.player.express("smile")?;
 face.player.mime("Hello!", "en")?;
 ```
 
-[mascaron](https://crates.io/crates/mascaron) has the rest: 20 expressions, 27 dot animations, lips in 42 languages, and how to follow a real voice.
+[mascaron](https://crates.io/crates/mascaron) has the rest: 21 expressions, 27 dot animations, lips in 42 languages, and how to follow a real voice.
 
 Licence: Apache 2.0.

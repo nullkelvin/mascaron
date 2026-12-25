@@ -75,4 +75,4 @@ The maker is the opposite of the players: it is big, runs once per photo, and ne
 2. Run `tools/behaviour/all.sh`. It needs Node, Python and Rust, and once `npm install` in `tools/behaviour`. It turns the movements into data, and rebuilds the maker, the sample face and the reference tests.
 3. Run `maker/check.sh` and put the new sums into `maker/test/expected.txt`. Run `players/check.sh`. No player needs a change.
 
-Faces that you made earlier keep their old movements. `mascaron.masc.renew(data)` puts the new ones into an existing `.masc` file.
+Faces that you made earlier keep their old movements. `mascaron.masc.renew(data)` puts the new ones into an existing `.masc` file. Faces from before 0.2 have no tongue to stick out, so make those again from their photo.
