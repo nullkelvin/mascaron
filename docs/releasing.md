@@ -15,30 +15,30 @@ Swift and C++ need no registry: people get them straight from the tag. That is w
 
 ## Once: accounts
 
-**GitHub**, in the settings of the repository: under *Environments*, make `release` and `release-player`. In both, turn on *Required reviewers* with yourself, and allow only tags like `*.*.*`.
+**GitHub**, in the settings of the repository: under *Environments*, make `release`. Turn on *Required reviewers* with yourself, and allow only tags like `*.*.*`.
 
 | Registry | What to set up |
 |---|---|
-| [PyPI](https://pypi.org/manage/account/publishing/) | Two *pending publishers*: owner `nullkelvin`, repository `mascaron`, workflow `release.yml`. For project `mascaron` the environment `release`, for `mascaron-player` the environment `release-player` |
-| [NuGet](https://www.nuget.org/account/trustedpublishing) | A *trusted publishing* policy: the same owner, repository and workflow, environment `release`, for new packages too. In GitHub, a variable `NUGET_USER` with your NuGet name |
+| [NuGet](https://www.nuget.org/account/trustedpublishing) | A *trusted publishing* policy: owner `nullkelvin`, repository `mascaron`, workflow `release.yml`, environment `release`, for new packages too. In GitHub, a variable `NUGET_USER` with your NuGet name |
 | [Maven Central](https://central.sonatype.com/publishing/namespaces) | The namespace `dev.mascaron`. It gives you a TXT record to add to mascaron.dev in Cloudflare. Then a user token and a signing key, see below |
-| npm, crates.io, pub.dev | An account. They only accept a workflow for a package that exists, so the first version goes by hand |
+| npm, PyPI, crates.io, pub.dev | An account. The first version goes by hand, because the workflow can only be allowed for a package that exists |
 
 The signing key for Maven Central:
 
 ```sh
-gpg --quick-gen-key "Mascaron <you@example.com>" ed25519 sign never
-gpg --keyserver keys.openpgp.org --send-keys THE_KEY_ID    # confirm the address in the mail you get
-gpg --armor --export-secret-keys THE_KEY_ID                # this is SIGNING_KEY
+gpg --quick-gen-key "Mascaron <nullkelvin@users.noreply.github.com>" rsa4096 sign never    # its password is SIGNING_KEY_PASSWORD
+gpg --list-secret-keys                                       # the long line is THE_KEY_ID
+gpg --keyserver hkps://keyserver.ubuntu.com --send-keys THE_KEY_ID
+gpg --armor --export-secret-keys THE_KEY_ID | pbcopy         # this is SIGNING_KEY
 ```
 
-The address in the key is public. In GitHub, add these secrets to the environment `release`: `MAVEN_CENTRAL_USERNAME` and `MAVEN_CENTRAL_PASSWORD` (the user token), `SIGNING_KEY` and `SIGNING_KEY_PASSWORD`.
+The name and address in the key are public. In GitHub, add these secrets to the environment `release`: `MAVEN_CENTRAL_USERNAME` and `MAVEN_CENTRAL_PASSWORD` (the user token), `SIGNING_KEY` and `SIGNING_KEY_PASSWORD`.
 
 ## Once: the first version
 
 The packages link to the repository and to mascaron.dev, so both should be online before.
 
-1. By hand, for the three that need it:
+1. By hand, for the four that need it:
 
    ```sh
    maker/build.sh
@@ -46,6 +46,11 @@ The packages link to the repository and to mascaron.dev, so both should be onlin
    npm login
    (cd players/js && npm publish)
    (cd maker/js && npm publish)
+
+   for p in . players/python; do uv build $p --out-dir dist/pypi; done
+   read -rs UV_PUBLISH_TOKEN && export UV_PUBLISH_TOKEN    # paste a PyPI token for the entire account, press Enter
+   uv publish dist/pypi/*
+   unset UV_PUBLISH_TOKEN                                  # and delete the token on PyPI
 
    cargo login
    (cd players/rust && cargo publish)
@@ -59,8 +64,9 @@ The packages link to the repository and to mascaron.dev, so both should be onlin
 
 2. Take the note "Version 0.1.0 is on its way" out of the [readme](../readme.md#install) and the same remark out of [maker/readme.md](../maker/readme.md#install), and push the tag: `git tag 0.1.0 && git push origin 0.1.0`. The workflow sees what is there already and publishes the rest.
 
-3. Let the workflow publish those three from the next version on. Owner, repository and workflow are the same as above, the environment is `release`:
+3. Let the workflow publish those four from the next version on. Owner, repository and workflow are the same as above, the environment is `release`:
 
+   - [PyPI](https://pypi.org/manage/projects/): for `mascaron` and `mascaron-player`, *Manage*, *Publishing*, add a GitHub publisher.
    - [crates.io](https://crates.io): in the settings of each of the four crates, *Trusted Publishing*.
    - [pub.dev](https://pub.dev/packages/mascaron/admin): for `mascaron` and `mascaron_maker`, *Automated publishing*, with the tag pattern `{{version}}`, and require the environment.
    - [npm](https://www.npmjs.com/package/mascaron/access): for `mascaron` and `mascaron-maker`, *Trusted Publisher*, and allow `npm publish`. Do this right before the second release: npm drops the setting if nothing is published within two days.

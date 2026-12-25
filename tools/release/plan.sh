@@ -1,6 +1,6 @@
 #!/bin/sh
 # Says what a release still has to publish, as outputs for release.yml. Usage: tools/release/plan.sh 0.1.0
-# npm, crates.io and pub.dev only take a workflow for a package that exists: its first version is published by hand.
+# npm, PyPI, crates.io and pub.dev get the first version of a package by hand. After that the workflow may do it.
 set -e
 cd "$(dirname "$0")/../.."
 version=$1
@@ -25,6 +25,11 @@ done
 echo "npm=${npm# }"
 if waits "mascaron on pub.dev" https://pub.dev/api/packages/mascaron "https://pub.dev/api/packages/mascaron/versions/$version"; then echo dart=true; fi
 if waits "mascaron_maker on pub.dev" https://pub.dev/api/packages/mascaron_maker "https://pub.dev/api/packages/mascaron_maker/versions/$version"; then echo dart_maker=true; fi
+python=
+for name in mascaron mascaron-player; do
+  if waits "$name on PyPI" "https://pypi.org/pypi/$name/json" "https://pypi.org/pypi/$name/$version/json"; then python=true; fi
+done
+echo "python=$python"
 crates=
 for folder in players/rust players/rust/egui players/rust/iced maker/core; do
   case $folder in players/rust) name=mascaron ;; maker/core) name=mascaron-maker ;; *) name=mascaron-${folder##*/} ;; esac

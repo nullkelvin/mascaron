@@ -17,6 +17,7 @@ jobs:
     permissions: { contents: read }
     outputs:
       npm: ${{ steps.ask.outputs.npm }}
+      python: ${{ steps.ask.outputs.python }}
       crates: ${{ steps.ask.outputs.crates }}
       dart: ${{ steps.ask.outputs.dart }}
       dart_maker: ${{ steps.ask.outputs.dart_maker }}
@@ -27,27 +28,16 @@ jobs:
         run: tools/release/plan.sh "$GITHUB_REF_NAME" | tee -a "$GITHUB_OUTPUT"
         shell: bash # with it, an error before the | counts
 
-  maker:
+  python:
     needs: plan
+    if: needs.plan.outputs.python == 'true'
     runs-on: ubuntu-latest
     environment: release
     permissions: { contents: read, id-token: write }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-      - run: uv build . --out-dir dist
-      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
-        with: { skip-existing: true }
-
-  python:
-    needs: plan
-    runs-on: ubuntu-latest
-    environment: release-player # PyPI wants a different one for each new project
-    permissions: { contents: read, id-token: write }
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-      - run: uv build players/python --out-dir dist
+      - run: for p in . players/python; do uv build "$p" --out-dir dist; done
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
         with: { skip-existing: true }
 
