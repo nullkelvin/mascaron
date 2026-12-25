@@ -4,7 +4,7 @@ version: 0.1.0
 homepage: https://mascaron.dev
 repository: https://github.com/nullkelvin/mascaron/tree/main/maker/dart
 issue_tracker: https://github.com/nullkelvin/mascaron/issues
-topics: [avatar, face, photo, 3d, ai]
+topics: [avatar, face, photo, animation, ai]
 
 environment:
   sdk: ^3.10.0
