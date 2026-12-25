@@ -76,7 +76,3 @@ The maker is the opposite of the players: it is big, runs once per photo, and ne
 3. Run `maker/check.sh` and put the new sums into `maker/test/expected.txt`. Run `players/check.sh`. No player needs a change.
 
 Faces that you made earlier keep their old movements. `mascaron.masc.renew(data)` puts the new ones into an existing `.masc` file.
-
-## Still open
-
-- The packages aren't published yet: [how to](releasing.md).

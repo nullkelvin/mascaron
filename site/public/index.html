@@ -146,7 +146,7 @@ h3{font-size:18px}
 .use{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px 24px;margin-top:28px}
 .wide{grid-column:1/-1}
 .cap{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
-.langs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.langs [aria-selected=true]{background:var(--skin);border-color:var(--skin);color:#10201f}.get{display:flex;align-items:center;padding-right:8px;background:#0b1a1c;border:1px solid var(--line);border-radius:10px}#install,#add{flex:1;min-width:0;margin:0;border:0;background:none}#where,#spot{margin:8px 0 20px}article>p+.get{margin-top:14px}.soon{margin:0 0 14px}@media(max-width:820px){#where{min-height:3.2em}}.cap p{margin:0}#sample{min-height:158px}#orders{min-height:232px}#wrap{min-height:235px}.use .cap{min-height:40px}
+.langs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.langs [aria-selected=true]{background:var(--skin);border-color:var(--skin);color:#10201f}.get{display:flex;align-items:center;padding-right:8px;background:#0b1a1c;border:1px solid var(--line);border-radius:10px}#install,#add{flex:1;min-width:0;margin:0;border:0;background:none}#where,#spot{margin:8px 0 20px}article>p+.get{margin-top:14px}@media(max-width:820px){#where{min-height:3.2em}}.cap p{margin:0}#sample{min-height:158px}#orders{min-height:232px}#wrap{min-height:235px}.use .cap{min-height:40px}
 pre{margin:0 0 12px;padding:16px;overflow-x:auto;background:#0b1a1c;border:1px solid var(--line);border-radius:10px;font:15px/1.65 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 #langs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 48px;margin-block:28px 0;align-items:start}
 #langs table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
@@ -294,10 +294,8 @@ footer a{display:inline-flex;align-items:center;min-height:44px}
   <div class="use">
     <article>
       <div class="cap"><h3>Start from any portrait</h3><button type="button">Copy</button></div>
-      <pre><code>git clone https://github.com/nullkelvin/mascaron
-cd mascaron
-./mascaron portrait.jpg --open</code></pre>
-      <p>You need Python 3.9 or later, or <a href="https://docs.astral.sh/uv/">uv</a>. The first run sets itself up. The result opens in your browser with the same buttons as above.</p>
+      <pre><code>uvx mascaron portrait.jpg --open</code></pre>
+      <p>You need <a href="https://docs.astral.sh/uv/">uv</a> and nothing else. With pip, on Python 3.9 or later: <code>pip install mascaron</code>. The result opens in your browser with the same buttons as above.</p>
     </article>
     <article>
       <div class="cap"><h3>Take one small file</h3></div>
@@ -306,7 +304,6 @@ cd mascaron
     </article>
     <article class="wide">
       <div class="cap"><h3>Show it in your app</h3></div>
-      <p class="soon">Version 0.1.0 is on its way: the packages below will work as soon as it’s out. The command above works today.</p>
       <div class="langs" role="tablist" aria-label="Language"><button type="button" role="tab" id="t0" aria-controls="install sample orders add make" aria-selected="true" tabindex="0">JavaScript</button><button type="button" role="tab" id="t1" aria-controls="install sample orders add make" aria-selected="false" tabindex="-1">Swift</button><button type="button" role="tab" id="t2" aria-controls="install sample orders add make" aria-selected="false" tabindex="-1">Kotlin</button><button type="button" role="tab" id="t3" aria-controls="install sample orders add make" aria-selected="false" tabindex="-1">Java</button><button type="button" role="tab" id="t4" aria-controls="install sample orders add make" aria-selected="false" tabindex="-1">C#</button><button type="button" role="tab" id="t5" aria-controls="install sample orders add make" aria-selected="false" tabindex="-1">Dart</button><button type="button" role="tab" id="t6" aria-controls="install sample orders add make" aria-selected="false" tabindex="-1">Rust</button><button type="button" role="tab" id="t7" aria-controls="install sample orders add make" aria-selected="false" tabindex="-1">Python</button><button type="button" role="tab" id="t8" aria-controls="install sample orders add make" aria-selected="false" tabindex="-1">C++</button></div>
       <div class="get"><pre id="install" role="tabpanel" aria-labelledby="t0"><code>npm install mascaron</code></pre><button type="button" aria-label="Copy the install line">Copy</button></div>
       <p id="where">In your project folder.</p>

@@ -3,11 +3,13 @@
 Every package has the same version. A tag with that number starts [release.yml](../.github/workflows/release.yml), which tests everything, waits for your OK, and publishes. A published version can't be changed or replaced, only followed by a new one.
 
 ```sh
-tools/release/version.py 0.2.0     # sets the version everywhere
-maker/build.sh                     # the maker for the other languages, from its Rust code
-tools/release/pack.sh              # builds every package into dist/, uploads nothing
+tools/release/version.py 0.2.0
+maker/build.sh
+tools/release/pack.sh
 git commit -am "Version 0.2.0" && git tag 0.2.0 && git push origin main 0.2.0
 ```
+
+The first line sets the version everywhere. `build.sh` makes the maker for the other languages from its Rust code. `pack.sh` builds every package that you have the tools for into `dist`, and uploads nothing.
 
 On a Mac, also run `maker/check.sh swift` before a release. [mac.yml](../.github/workflows/mac.yml) does the same, but GitHub's Macs are often busy, so nothing waits for it.
 
@@ -26,50 +28,31 @@ Swift and C++ need no registry: people get them straight from the tag. That is w
 The signing key for Maven Central:
 
 ```sh
-gpg --quick-gen-key "Mascaron <nullkelvin@users.noreply.github.com>" rsa4096 sign never    # its password is SIGNING_KEY_PASSWORD
-gpg --list-secret-keys                                       # the long line is THE_KEY_ID
+gpg --quick-gen-key "Mascaron <nullkelvin@users.noreply.github.com>" rsa4096 sign never
+gpg --list-secret-keys
 gpg --keyserver hkps://keyserver.ubuntu.com --send-keys THE_KEY_ID
-gpg --armor --export-secret-keys THE_KEY_ID | pbcopy         # this is SIGNING_KEY
+gpg --armor --export-secret-keys THE_KEY_ID | pbcopy
 ```
 
-The name and address in the key are public. In GitHub, add these secrets to the environment `release`: `MAVEN_CENTRAL_USERNAME` and `MAVEN_CENTRAL_PASSWORD` (the user token), `SIGNING_KEY` and `SIGNING_KEY_PASSWORD`.
+The password that you choose is `SIGNING_KEY_PASSWORD`, the long line in the list is `THE_KEY_ID`, and the last line copies `SIGNING_KEY`. The name and address in the key are public. In GitHub, add these secrets to the environment `release`: `MAVEN_CENTRAL_USERNAME` and `MAVEN_CENTRAL_PASSWORD` (the user token), `SIGNING_KEY` and `SIGNING_KEY_PASSWORD`.
 
-## Once: the first version
+## A new package
 
-The packages link to the repository and to mascaron.dev, so both should be online before.
+npm, PyPI, crates.io and pub.dev let the workflow publish only what exists already. So the first version of a package goes there by hand, before the tag:
 
-1. By hand, for the four that need it:
+| Registry | In the folder of the package |
+|---|---|
+| npm | `npm login`, `npm publish` |
+| PyPI | `uv build . --out-dir dist/pypi`, `uv publish dist/pypi/*` with a token for the entire account |
+| crates.io | `cargo login` with a token for `publish-new`, `cargo publish` |
+| pub.dev | `dart pub publish`, then move the package to the publisher `mascaron.dev`. `flutter pub publish` hangs in some versions. The Dart maker needs `maker/build.sh` before |
 
-   ```sh
-   maker/build.sh
+Delete the tokens afterwards. Then let the workflow publish the package from the next version on. Owner, repository and workflow are the same as above, the environment is `release`:
 
-   npm login
-   (cd players/js && npm publish)
-   (cd maker/js && npm publish)
-
-   for p in . players/python; do uv build $p --out-dir dist/pypi; done
-   read -rs UV_PUBLISH_TOKEN && export UV_PUBLISH_TOKEN    # paste a PyPI token for the entire account, press Enter
-   uv publish dist/pypi/*
-   unset UV_PUBLISH_TOKEN                                  # and delete the token on PyPI
-
-   cargo login
-   (cd players/rust && cargo publish)
-   (cd players/rust/egui && cargo publish)
-   (cd players/rust/iced && cargo publish)
-   (cd maker/core && cargo publish)
-
-   (cd players/dart && flutter pub publish)
-   (cd maker/dart && flutter pub publish)
-   ```
-
-2. Take the note "Version 0.1.0 is on its way" out of the [readme](../readme.md#install) and the same remark out of [maker/readme.md](../maker/readme.md#install), and push the tag: `git tag 0.1.0 && git push origin 0.1.0`. The workflow sees what is there already and publishes the rest.
-
-3. Let the workflow publish those four from the next version on. Owner, repository and workflow are the same as above, the environment is `release`:
-
-   - [PyPI](https://pypi.org/manage/projects/): for `mascaron` and `mascaron-player`, *Manage*, *Publishing*, add a GitHub publisher.
-   - [crates.io](https://crates.io): in the settings of each of the four crates, *Trusted Publishing*.
-   - [pub.dev](https://pub.dev/packages/mascaron/admin): for `mascaron` and `mascaron_maker`, *Automated publishing*, with the tag pattern `{{version}}`, and require the environment.
-   - [npm](https://www.npmjs.com/package/mascaron/access): for `mascaron` and `mascaron-maker`, *Trusted Publisher*, and allow `npm publish`. Do this right before the second release: npm drops the setting if nothing is published within two days.
+- [PyPI](https://pypi.org/manage/projects/): *Manage*, *Publishing*, add a GitHub publisher.
+- [crates.io](https://crates.io): in the settings of the crate, *Trusted Publishing*.
+- [pub.dev](https://pub.dev/publishers/mascaron.dev/packages): in the *Admin* tab of the package, *Automated publishing*, with the tag pattern `{{version}}`, and require the environment.
+- [npm](https://www.npmjs.com/settings/nullkelvin/packages): in the settings of the package, *Trusted Publisher*, and allow `npm publish`. Do this right before the second release: npm drops the setting if nothing is published within two days.
 
 ## The website
 
@@ -77,9 +60,10 @@ The packages link to the repository and to mascaron.dev, so both should be onlin
 
 ```sh
 cd site && npm ci
-npm start           # look at it on http://localhost:8000
-npm run check       # what a pull request checks
+npm start
 ```
+
+That shows it on http://localhost:8000. `npm run check` does what a pull request checks.
 
 The lists of languages and code samples are drawn by the page's script. After a change to them, run `site/prerender.py`: it says how at the top.
 
@@ -89,8 +73,6 @@ Once, to let the workflow publish:
 2. In the settings of the repository, under *Environments*, make `website` and allow only the branch `main`. Add the token there as the secret `CLOUDFLARE_API_TOKEN`.
 3. In the same environment, add the variable `CLOUDFLARE_ACCOUNT_ID`. It is in the address of your Cloudflare dashboard.
 4. Under *Actions*, *Site*, choose *Run workflow*.
-
-After the first release, take the line "Version 0.1.0 is on its way" out of `site/public/index.html`.
 
 ## If something fails
 

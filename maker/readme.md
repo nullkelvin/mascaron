@@ -18,8 +18,6 @@ The photo stays on the device. There is no server, no account and no download la
 | Python | `pip install mascaron`, which is also the [command](../readme.md#1-make-a-face) |
 | C, C++ | with CMake, see below, or add the files in [c](c) to your project |
 
-The packages come with version 0.1.0. They aren't on the registries yet.
-
 With CMake:
 
 ```cmake

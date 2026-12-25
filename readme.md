@@ -16,12 +16,6 @@ In architecture, a mascaron is a decorative face.
 
 ## Install
 
-> **Version 0.1.0 is on its way.** The packages below aren't on the registries yet. Until then, run the maker straight from here, and copy a player from [players](players):
->
-> ```bash
-> uvx --from git+https://github.com/nullkelvin/mascaron mascaron path/to/portrait.jpg --open
-> ```
-
 ### 1. Make a face
 
 You need [uv](https://docs.astral.sh/uv/) (`brew install uv`). There is nothing else to install:

@@ -39,5 +39,6 @@ echo "crates=${crates# }"
 case "$(status "https://repo1.maven.org/maven2/dev/mascaron/mascaron/$version/mascaron-$version.pom")" in
   404) echo maven=true ;;
   200) echo "Maven Central has $version already" >&2 ;;
-  *) echo "Maven Central doesn't answer, try again later" >&2; exit 1 ;;
+  # It often turns away machines like GitHub's. Uploading is safe: it refuses a version that it has
+  *) echo "::warning::Maven Central doesn't say whether it has $version" >&2; echo maven=true ;;
 esac
