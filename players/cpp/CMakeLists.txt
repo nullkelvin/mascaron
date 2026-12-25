@@ -1,0 +1,20 @@
+# The C++ player, one header:
+#   include(FetchContent)
+#   FetchContent_Declare(mascaron GIT_REPOSITORY https://github.com/nullkelvin/mascaron GIT_TAG 0.1.0 GIT_SHALLOW ON SOURCE_SUBDIR players/cpp)
+#   FetchContent_MakeAvailable(mascaron)
+#   target_link_libraries(app PRIVATE mascaron::mascaron)
+cmake_minimum_required(VERSION 3.18)
+project(mascaron VERSION 0.1.0 LANGUAGES CXX)
+
+add_library(mascaron INTERFACE)
+add_library(mascaron::mascaron ALIAS mascaron)
+target_include_directories(mascaron INTERFACE "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>" "$<INSTALL_INTERFACE:include>")
+target_compile_features(mascaron INTERFACE cxx_std_17)
+
+include(GNUInstallDirs)
+include(CMakePackageConfigHelpers)
+write_basic_package_version_file(mascaron-config-version.cmake COMPATIBILITY SameMinorVersion ARCH_INDEPENDENT)
+install(FILES mascaron.hpp mascaron_qt.hpp DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+install(TARGETS mascaron EXPORT mascaron)
+install(EXPORT mascaron NAMESPACE mascaron:: FILE mascaron-config.cmake DESTINATION ${CMAKE_INSTALL_DATADIR}/cmake/mascaron)
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/mascaron-config-version.cmake" DESTINATION ${CMAKE_INSTALL_DATADIR}/cmake/mascaron)

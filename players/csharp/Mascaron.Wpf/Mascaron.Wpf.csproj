@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <PackageId>Mascaron.Wpf</PackageId>
+    <Description>A WPF element that shows a living face made of dots.</Description>
+  </PropertyGroup>
+  <ItemGroup><ProjectReference Include="../Mascaron/Mascaron.csproj" /></ItemGroup>
+</Project>

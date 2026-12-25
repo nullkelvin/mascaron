@@ -1,0 +1,20 @@
+[package]
+name = "mascaron-iced"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.88"
+description = "An iced widget that shows a living face made of dots"
+license = "Apache-2.0"
+readme = "readme.md"
+repository = "https://github.com/nullkelvin/mascaron"
+homepage = "https://mascaron.dev"
+keywords = ["face", "avatar", "lip-sync", "agent", "iced"]
+categories = ["graphics", "gui"]
+include = ["src/**/*.rs", "examples/**/*.rs", "readme.md", "LICENSE"]
+
+[dependencies]
+iced_widget = { version = "0.14", default-features = false, features = ["advanced", "image"] }
+mascaron = { version = "0.1.0", path = ".." }
+
+[dev-dependencies]
+iced = "0.14"

@@ -1,0 +1,11 @@
+{
+  "name": "mascaron-behaviour",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "./all.sh"
+  },
+  "devDependencies": {
+    "acorn": "^8.19.2"
+  }
+}

@@ -1,0 +1,8 @@
+# Only to make language files. No player needs these.
+numpy
+wordfreq
+pypinyin
+pyopenjtalk-plus     # Japanese
+tltk                 # Thai
+phonemizer-fork      # second_opinion.py
+espeakng-loader      # second_opinion.py

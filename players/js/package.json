@@ -1,0 +1,16 @@
+{
+  "name": "mascaron",
+  "version": "0.1.0",
+  "description": "A living face made of dots for any web page. It looks around, thinks, laughs and moves its lips.",
+  "keywords": ["face", "avatar", "talking-head", "lip-sync", "viseme", "ai-agent", "animation", "canvas", "web-component"],
+  "homepage": "https://mascaron.dev",
+  "bugs": "https://github.com/nullkelvin/mascaron/issues",
+  "repository": { "type": "git", "url": "git+https://github.com/nullkelvin/mascaron.git", "directory": "players/js" },
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": { ".": { "types": "./mascaron.d.ts", "default": "./mascaron.js" }, "./mascaron.js": "./mascaron.js", "./package.json": "./package.json" },
+  "types": "./mascaron.d.ts",
+  "files": ["mascaron.js", "mascaron.d.ts"],
+  "scripts": { "test": "node test.mjs" },
+  "publishConfig": { "access": "public" }
+}

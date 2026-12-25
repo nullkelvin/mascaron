@@ -1,0 +1,73 @@
+# Architecture
+
+A **maker** turns a photo into one small `.masc` file. **Players** in nine languages load that file, move the face and draw it.
+
+```
+photo ──> maker (Python) ──> ana.masc ──> player in your language ──> canvas, view, picture
+                         └─> face.js, one file for a web page
+```
+
+Two rules keep this simple:
+
+1. A player never needs the maker or the photo.
+2. A movement is written once and travels inside the file. A new expression reaches every language without anyone writing it again.
+
+## What is where
+
+| Folder | What |
+|---|---|
+| `src/mascaron` | The maker, step by step in the [readme](../readme.md#how-it-works) |
+| `src/mascaron/runtime` | The web version that goes into every `face.js`. The movements are written here |
+| `languages` | One small file per [language](../languages/readme.md) that `mime()` can read, and their test results |
+| `spec` | The formats of [faces](../spec/masc-format.md) and [languages](../spec/lang-format.md), the movements as data, and the reference tests |
+| `players` | One [player](../players/readme.md) per language |
+| `faces` | A ready-made face to try |
+| `tools` | Rebuild the movement data, the reference tests, the languages and the shape library, and [release](releasing.md) a version |
+| `Package.swift` | The Swift package. Swift wants it at the top of a repository |
+
+## The file
+
+- **Our own container** instead of JSON, which is much larger, or glTF and VRM, which describe meshes with textures. This face is dots that ride on a mesh, hide behind eyelids and lips, and have eyeballs that turn.
+- **DEFLATE**, because nearly every language unpacks it without an extra library.
+- **Movement as number programs.** Expressions, dot animations and reading rules are short lists of plain operations. A player only needs a small loop to run them.
+- **The photo stays out**, and so do its file name and camera data. A `.masc` still shows a recognisable person, so treat it with the same care as their photo.
+
+## Languages
+
+A face carries the mouth shape of every sound, but only one language: English. How another language turns letters into sounds comes in a `.lang` file of its own, so that players stay small and a new language needs no new player.
+
+- **Rules and a list, not a dictionary.** A dictionary of one language takes megabytes. The maker finds short rules in it and lists only the words that they get wrong.
+- **Judged by the mouth.** Two sounds that look the same count as the same, which keeps the files small.
+- **Data only.** Capitals, accents, digits and number words are in the file too, so a player needs no language library of its own.
+- **A way around it.** `mime(text, 'ipa')` takes phonetic text from any other program, and `speak()` the mouth shapes of a real voice.
+
+## The players
+
+Each player has three layers:
+
+| Layer | Does |
+|---|---|
+| Reader | `.masc` to a face in memory. Checks lengths and refuses files that are too big |
+| Engine | Face and time to the position and light of every dot |
+| Painter | Dots to plain pixels, back to front |
+
+The players paint pixels themselves instead of using the graphics card. The picture is then the same everywhere, and any toolkit that can show a bitmap can show a face. A frame of 800 x 800 takes 4 to 11 ms on one processor core. Python takes 30 to 60 ms for 600 x 600.
+
+`face.js` is the exception. It draws with WebGL, and adds what only makes sense on a page: dragging the head, following the mouse or an element, and several faces side by side.
+
+**Why separate players and not one shared core?** One core for everybody, in C++ or Rust, would need a build for every system and processor. Because the movement lives in the file, a player is only about 600 to 2,500 lines, which is easier to install, read and fix.
+
+**What keeps them equal:** blinks and small movements come from one random generator with a seed, so every language makes the same choices. `spec/tests/moments.json` holds a 52-second script with 124 moments, `pictures.json` 57 pictures. `players/check.sh` runs every player against both.
+
+## Adding a movement
+
+1. Write it in `src/mascaron/runtime`: expressions, small movements and dot animations in `face.template.js`, mouth shapes in `speech.js`. How a language is read is made by `tools/languages`.
+2. Run `tools/behaviour/all.sh`. It needs Node, and once `npm install` in `tools/behaviour`. It turns the movements into data, and rebuilds the sample face and the reference tests.
+3. Run `players/check.sh`. No player needs a change.
+
+Faces that you made earlier keep their old movements. `mascaron.masc.renew(data)` puts the new ones into an existing `.masc` file.
+
+## Still open
+
+- The packages aren't published yet: [how to](releasing.md).
+- The maker needs MediaPipe 0.10.21, which has no version for Python 3.13 or later. Running its two model files directly would remove that limit.

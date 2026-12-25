@@ -1,0 +1,2107 @@
+{
+ "en": {
+  "code": "en",
+  "name": "English",
+  "own": "English",
+  "words": 124791,
+  "kb": 25.5,
+  "new": 7.9,
+  "everyday": 0.7,
+  "known": 98,
+  "rules": 3406,
+  "listed": 1505,
+  "history": [
+   {
+    "everyday": 0.5,
+    "new": 8.7,
+    "kb": 44.5,
+    "date": "2026-12-25",
+    "note": "first round"
+   },
+   {
+    "everyday": 0.7,
+    "new": 7.7,
+    "kb": 27.5,
+    "date": "2026-12-25",
+    "note": "rules see kinds of letters"
+   },
+   {
+    "everyday": 1.0,
+    "new": 8.1,
+    "kb": 22.9,
+    "date": "2026-12-25",
+    "note": "long sounds, more words"
+   },
+   {
+    "everyday": 0.7,
+    "new": 7.9,
+    "kb": 25.5,
+    "date": "2026-12-25",
+    "note": "everyday words by their usual reading, checked against eSpeak NG"
+   },
+   {
+    "everyday": 0.7,
+    "new": 7.9,
+    "kb": 25.4,
+    "date": "2026-12-25",
+    "note": "spelling rules of our own for the scripts of India, readings cross-checked",
+    "other": 8.1
+   },
+   {
+    "everyday": 0.7,
+    "new": 7.9,
+    "kb": 25.5,
+    "date": "2026-12-25",
+    "note": "its own list of common words",
+    "other": 8.1
+   }
+  ],
+  "other": 8.1
+ },
+ "zh": {
+  "code": "zh",
+  "name": "Chinese (Mandarin)",
+  "own": "中文",
+  "words": 58843,
+  "kb": 41.5,
+  "new": 0.2,
+  "everyday": 0.2,
+  "rules": 8923,
+  "listed": 264,
+  "history": [
+   {
+    "everyday": 0.2,
+    "new": 0.2,
+    "kb": 41.1,
+    "date": "2026-12-25",
+    "note": "first round"
+   },
+   {
+    "everyday": 0.2,
+    "new": 0.2,
+    "kb": 41.5,
+    "date": "2026-12-25",
+    "note": "running text, nasals of India"
+   },
+   {
+    "everyday": 0.2,
+    "new": 0.2,
+    "kb": 41.5,
+    "date": "2026-12-25",
+    "note": "long sounds, more words"
+   },
+   {
+    "everyday": 0.2,
+    "new": 0.2,
+    "kb": 41.5,
+    "date": "2026-12-25",
+    "note": "everyday words by their usual reading, checked against eSpeak NG"
+   },
+   {
+    "everyday": 0.2,
+    "new": 0.2,
+    "kb": 41.5,
+    "date": "2026-12-25",
+    "note": "known words split up phrases without spaces"
+   },
+   {
+    "everyday": 0.2,
+    "new": 0.2,
+    "kb": 41.5,
+    "date": "2026-12-25",
+    "note": "spelling rules of our own for the scripts of India, readings cross-checked",
+    "other": 17.4
+   }
+  ],
+  "other": 17.4
+ },
+ "hi": {
+  "code": "hi",
+  "name": "Hindi",
+  "own": "हिन्दी",
+  "words": 30369,
+  "kb": 10.6,
+  "new": 1.3,
+  "everyday": 0.2,
+  "known": 88,
+  "rules": 1666,
+  "listed": 250,
+  "history": [
+   {
+    "everyday": 0.2,
+    "new": 1.9,
+    "kb": 12.2,
+    "date": "2026-12-25",
+    "note": "first round"
+   },
+   {
+    "everyday": 0.2,
+    "new": 1.4,
+    "kb": 10.9,
+    "date": "2026-12-25",
+    "note": "rules see kinds of letters"
+   },
+   {
+    "everyday": 0.2,
+    "new": 1.3,
+    "kb": 11.0,
+    "date": "2026-12-25",
+    "note": "long sounds, more words"
+   },
+   {
+    "everyday": 0.2,
+    "new": 1.3,
+    "kb": 10.6,
+    "date": "2026-12-25",
+    "note": "everyday words by their usual reading, checked against eSpeak NG"
+   },
+   {
+    "everyday": 0.2,
+    "new": 1.3,
+    "kb": 10.6,
+    "date": "2026-12-25",
+    "note": "spelling rules of our own for the scripts of India, readings cross-checked",
+    "other": 1.3
+   }
+  ],
+  "other": 1.3
+ },
+ "es": {
+  "code": "es",
+  "name": "Spanish",
+  "own": "Español",
+  "words": 653479,
+  "kb": 16.8,
+  "new": 0.6,
+  "everyday": 0.0,
+  "known": 97,
+  "rules": 517,
+  "listed": 1558,
+  "history": [
+   {
+    "everyday": 0.1,
+    "new": 0.8,
+    "kb": 9.6,
+    "date": "2026-12-25",
+    "note": "first round"
+   },
+   {
+    "everyday": 0.1,
+    "new": 0.7,
+    "kb": 16.6,
+    "date": "2026-12-25",
+    "note": "long sounds, more words"
+   },
+   {
+    "everyday": 0.0,
+    "new": 0.6,
+    "kb": 16.8,
+    "date": "2026-12-25",
+    "note": "everyday words by their usual reading, checked against eSpeak NG"
+   },
+   {
+    "everyday": 0.0,
+    "new": 0.6,
+    "kb": 16.8,
+    "date": "2026-12-25",
+    "note": "spelling rules of our own for the scripts of India, readings cross-checked",
+    "other": 0.5
+   }
+  ],
+  "other": 0.5
+ },
+ "ar": {
+  "code": "ar",
+  "name": "Arabic",
+  "own": "العربية",
+  "words": 862114,
+  "kb": 84.3,
+  "new": 8.9,
+  "everyday": 2.4,
+  "known": 75,
+  "rules": 12329,
+  "listed": 5000,
+  "history": [
+   {
+    "everyday": 3.3,
+    "new": 10.5,
+    "kb": 65.3,
+    "date": "2026-12-25",
+    "note": "first round"
+   },
+   {
+    "everyday": 2.7,
+    "new": 9.4,
+    "kb": 87.5,
+    "date": "2026-12-25",
+    "note": "long sounds, more words"
+   },
+   {
+    "everyday": 2.4,
+    "new": 8.9,
+    "kb": 84.3,
+    "date": "2026-12-25",
+    "note": "everyday words by their usual reading, checked against eSpeak NG"
+   },
+   {
+    "everyday": 2.4,
+    "new": 8.9,
+    "kb": 84.3,
+    "date": "2026-12-25",
+    "note": "spelling rules of our own for the scripts of India, readings cross-checked"
+   }
+  ]
+ },
+ "fr": {
+  "code": "fr",
+  "name": "French",
+  "own": "Français",
+  "words": 271035,
+  "kb": 25.7,
+  "new": 1.6,
+  "everyday": 0.1,
+  "known": 97,
+  "rules": 2235,
+  "listed": 2142,
+  "history": [
+   {
+    "everyday": 0.1,
+    "new": 1.6,
+    "kb": 18.0,
+    "date": "2026-12-25",
+    "note": "first round"
+   },
+   {
+    "everyday": 0.1,
+    "new": 1.6,
+    "kb": 26.2,
+    "date": "2026-12-25",
+    "note": "long sounds, more words"
+   },
+   {
+    "everyday": 0.1,
+    "new": 1.6,
+    "kb": 25.7,
+    "date": "2026-12-25",
+    "note": "everyday words by their usual reading, checked against eSpeak NG"
+   },
+   {
+    "everyday": 0.1,
+    "new": 1.6,
+    "kb": 25.7,
+    "date": "2026-12-25",
+    "note": "spelling rules of our own for the scripts of India, readings cross-checked",
+    "other": 0.1
+   }
+  ],
+  "other": 0.1
+ },
+ "bn": {
+  "code": "bn",
+  "name": "Bengali",
+  "own": "বাংলা",
+  "words": 62408,
+  "kb": 45.9,
+  "new": 3.5,
+  "everyday": 0.4,
+  "known": 91,
+  "rules": 5109,
+  "listed": 2506,
+  "history": [
+   {
+    "everyday": 5.3,
+    "new": 10.0,
+    "kb": 18.1,
+    "date": "2026-12-25",
+    "note": "first round"
+   },
+   {
+    "everyday": 0.4,
+    "new": 3.6,
+    "kb": 45.7,
+    "date": "2026-12-25",
+    "note": "better sources and script rules"
+   },
+   {
+    "everyday": 0.4,
+    "new": 3.5,
+    "kb": 45.8,
+    "date": "2026-12-25",
+    "note": "long sounds, more words"
+   },
+   {
+    "everyday": 0.4,
+    "new": 3.5,
+    "kb": 45.7,
+    "date": "2026-12-25",
+    "note": "everyday words by their usual reading, checked against eSpeak NG"
+   },
+   {
+    "everyday": 0.4,
+    "new": 3.5,
+    "kb": 45.9,
+    "date": "2026-12-25",
+    "note": "spelling rules of our own for the scripts of India, readings cross-checked",
+    "other": 7.5
+   }
+  ],
+  "other": 7.5
+ },
+ "pt": {
+  "code": "pt",
+  "name": "Portuguese (Brazil)",
+  "own": "Português",
+  "words": 126582,
+  "kb": 28.0,
+  "new": 2.0,
+  "everyday": 0.6,
+  "known": 95,
+  "rules": 1397,
+  "listed": 2522,
+  "history": [
+   {
+    "everyday": 1.5,
+    "new": 5.1,
+    "kb": 30.2,
+    "date": "2026-12-25",
+    "note": "first round"
+   },
+   {
+    "everyday": 1.4,
+    "new": 4.1,
+    "kb": 30.5,
+    "date": "2026-12-25",
+    "note": "long sounds, more words"
+   },
+   {
+    "everyday": 0.6,
+    "new": 2.0,
+    "kb": 28.0,
+    "date": "2026-12-25",
+    "note": "everyday words by their usual reading, checked against eSpeak NG"
+   },
+   {
+    "everyday": 0.6,
+    "new": 2.0,
+    "kb": 28.0,
+    "date": "2026-12-25",
+    "note": "spelling rules of our own for the scripts of India, readings cross-checked",
+    "other": 4.2
+   }
+  ],
+  "other": 4.2
+ },
+ "id": {
+  "code": "id",
+  "name": "Indonesian",
+  "own": "Bahasa Indonesia",
+  "words": 19982,
+  "kb": 11.1,
+  "new": 3.6,
+  "everyday": 1.0,
+  "known": 81,
+  "rules": 995,
+  "listed": 682,
+  "history": [
+   {
+    "everyday": 1.0,
+    "new": 4.0,
+    "kb": 11.8,
+    "date": "2026-12-25",
+    "note": "first round"
+   },
+   {
+    "everyday": 0.9,
+    "new": 3.7,
+    "kb": 11.5,
+    "date": "2026-12-25",
+    "note": "long sounds, more words"
+   },
+   {
+    "everyday": 1.0,
+    "new": 3.6,
+    "kb": 11.1,
+    "date": "2026-12-25",
+    "note": "everyday words by their usual reading, checked against eSpeak NG"
+   },
+   {
+    "everyday": 1.0,
+    "new": 3.6,
+    "kb": 11.1,
+    "date": "2026-12-25",
+    "note": "spelling rules of our own for the scripts of India, readings cross-checked",
+    "other": 0.6
+   }
+  ],
+  "other": 0.6
+ },
+ "ur": {
+  "code": "ur",
+  "name": "Urdu",
+  "own": "اردو",
+  "words": 6303,
+  "kb": 30.3,
+  "new": 14.4,
+  "everyday": 3.0,
+  "known": 85,
+  "rules": 3644,
+  "listed": 2250,
+  "history": [
+   {
+    "everyday": 4.9,
+    "new": 15.0,
+    "kb": 17.7,
+    "date": "2026-12-25",
+    "note": "first round"
+   },
+   {
+    "everyday": 5.1,
+    "new": 15.6,
+    "kb": 38.4,
+    "date": "2026-12-25",
+    "note": "better sources and script rules"
+   },
+   {
+    "everyday": 5.2,
+    "new": 15.8,
+    "kb": 38.3,
+    "date": "2026-12-25",
+    "note": "rules see kinds of letters"
+   },
+   {
+    "everyday": 3.1,
+    "new": 14.7,
+    "kb": 30.4,
+    "date": "2026-12-25",
+    "note": "running text, nasals of India"
+   },
+   {
+    "everyday": 3.1,
+    "new": 14.6,
+    "kb": 31.1,
+    "date": "2026-12-25",
+    "note": "long sounds, more words"
+   },
+   {
+    "everyday": 3.0,
+    "new": 14.2,
+    "kb": 30.3,
+    "date": "2026-12-25",
+    "note": "everyday words by their usual reading, checked against eSpeak NG"
+   },
+   {
+    "everyday": 3.0,
+    "new": 14.4,
+    "kb": 30.4,
+    "date": "2026-12-25",
+    "note": "spelling rules of our own for the scripts of India, readings cross-checked",
+    "other": 11.8
+   },
+   {
+    "everyday": 3.0,
+    "new": 14.4,
+    "kb": 30.3,
+    "date": "2026-12-25",
+    "note": "simplified characters, numbers",
+    "other": 11.8
+   }
+  ],
+  "other": 11.8
+ },
+ "ru": {
+  "code": "ru",
+  "name": "Russian",
+  "own": "Русский",
+  "words": 403098,
+  "kb": 38.5,
+  "new": 3.2,
+  "everyday": 0.7,
+  "known": 88,
+  "rules": 4331,
+  "listed": 2502,
+  "history": [
+   {
+    "everyday": 1.0,
+    "new": 3.7,
+    "kb": 39.3,
+    "date": "2026-12-25",
+    "note": "first round"
+   },
+   {
+    "everyday": 0.9,
+    "new": 3.2,
+    "kb": 39.3,
+    "date": "2026-12-25",
+    "note": "long sounds, more words"
+   },
+   {
+    "everyday": 0.7,
+    "new": 3.2,
+    "kb": 38.6,
+    "date": "2026-12-25",
+    "note": "everyday words by their usual reading, checked against eSpeak NG"
+   },
+   {
+    "everyday": 0.7,
+    "new": 3.2,
+    "kb": 38.5,
+    "date": "2026-12-25",
+    "note": "spelling rules of our own for the scripts of India, readings cross-checked",
+    "other": 5.4
+   }
+  ],
+  "other": 5.4
+ },
+ "de": {
+  "code": "de",
+  "name": "German",
+  "own": "Deutsch",
+  "words": 701929,
+  "kb": 39.8,
+  "new": 2.7,
+  "everyday": 0.2,
+  "known": 95,
+  "rules": 4070,
+  "listed": 2500,
+  "history": [
+   {
+    "everyday": 0.5,
+    "new": 2.7,
+    "kb": 28.9,
+    "date": "2026-12-25",
+    "note": "first round"
+   },
+   {
+    "everyday": 0.4,
+    "new": 2.7,
+    "kb": 40.3,
+    "date": "2026-12-25",
+    "note": "long sounds, more words"
+   },
+   {
+    "everyday": 0.2,
+    "new": 2.7,
+    "kb": 39.8,
+    "date": "2026-12-25",
+    "note": "everyday words by their usual reading, checked against eSpeak NG"
+   },
+   {
+    "everyday": 0.2,
+    "new": 2.7,
+    "kb": 39.8,
+    "date": "2026-12-25",
+    "note": "spelling rules of our own for the scripts of India, readings cross-checked",
+    "other": 5.0
+   }
+  ],
+  "other": 5.0
+ },
+ "pcm": {
+  "code": "pcm",
+  "name": "Nigerian Pidgin",
+  "own": "Naijá",
+  "words": 117421,
+  "kb": 19.4,
+  "new": 9.8,
+  "rules": 4434,
+  "listed": 247,
+  "history": [
+   {
+    "new": 10.0,
+    "kb": 19.2,
+    "date": "2026-12-25",
+    "note": "first round"
+   },
+   {
+    "new": 9.8,
+    "kb": 19.8,
+    "date": "2026-12-25",
+    "note": "running text, nasals of India"
+   },
+   {
+    "new": 9.8,
+    "kb": 19.8,
+    "date": "2026-12-25",
+    "note": "long sounds, more words"
+   },
+   {
+    "new": 9.8,
+    "kb": 19.4,
+    "date": "2026-12-25",
+    "note": "everyday words by their usual reading, checked against eSpeak NG"
+   },
+   {
+    "new": 9.8,
+    "kb": 19.4,
+    "date": "2026-12-25",
+    "note": "spelling rules of our own for the scripts of India, readings cross-checked"
+   }
+  ]
+ },
+ "arz": {
+  "code": "arz",
+  "name": "Egyptian Arabic",
+  "own": "مصرى",
+  "words": 679,
+  "kb": 7.3,
+  "new": 28.6,
+  "rules": 958,
+  "listed": 232,
+  "history": [
+   {
+    "new": 29.0,
+    "kb": 18.1,
+    "date": "2026-12-25",
+    "note": "first round"
+   },
+   {
+    "new": 29.4,
+    "kb": 12.6,
+    "date": "2026-12-25",
+    "note": "better sources and script rules"
+   },
+   {
+    "new": 29.4,
+    "kb": 13.0,
+    "date": "2026-12-25",
+    "note": "rules see kinds of letters"
+   },
+   {
+    "new": 29.7,
+    "kb": 8.3,
+    "date": "2026-12-25",
+    "note": "long sounds, more words"
+   },
+   {
+    "new": 29.3,
+    "kb": 7.7,
+    "date": "2026-12-25",
+    "note": "everyday words by their usual reading, checked against eSpeak NG"
+   },
+   {
+    "new": 28.6,
+    "kb": 7.3,
+    "date": "2026-12-25",
+    "note": "spelling rules of our own for the scripts of India, readings cross-checked"
+   }
+  ]
+ },
+ "mr": {
+  "code": "mr",
+  "name": "Marathi",
+  "own": "मराठी",
+  "words": 4257,
+  "kb": 9.5,
+  "new": 3.3,
+  "everyday": 2.5,
+  "known": 25,
+  "rules": 1168,
+  "listed": 428,
+  "history": [
+   {
+    "everyday": 4.6,
+    "new": 6.1,
+    "kb": 7.4,
+    "date": "2026-12-25",
+    "note": "first round"
+   },
+   {
+    "everyday": 5.0,
+    "new": 6.6,
+    "kb": 18.4,
+    "date": "2026-12-25",
+    "note": "better sources and script rules"
+   },
+   {
+    "everyday": 4.5,
+    "new": 6.0,
+    "kb": 17.3,
+    "date": "2026-12-25",
+    "note": "rules see kinds of letters"
+   },
+   {
+    "everyday": 4.0,
+    "new": 5.3,
+    "kb": 8.2,
+    "date": "2026-12-25",
+    "note": "running text, nasals of India"
+   },
+   {
+    "everyday": 4.2,
+    "new": 5.6,
+    "kb": 19.2,
+    "date": "2026-12-25",
+    "note": "long sounds, more words"
+   },
+   {
+    "everyday": 4.2,
+    "new": 5.6,
+    "kb": 19.6,
+    "date": "2026-12-25",
+    "note": "everyday words by their usual reading, checked against eSpeak NG"
+   },
+   {
+    "everyday": 2.5,
+    "new": 3.3,
+    "kb": 9.5,
+    "date": "2026-12-25",
+    "note": "spelling rules of our own for the scripts of India, readings cross-checked",
+    "other": 8.8
+   }
+  ],
+  "other": 8.8
+ },
+ "vi": {
+  "code": "vi",
+  "name": "Vietnamese",
+  "own": "Tiếng Việt",
+  "words": 7617,
+  "kb": 4.6,
+  "new": 0.9,
+  "everyday": 0.0,
+  "known": 97,
+  "rules": 455,
+  "listed": 9,
+  "history": [
+   {
+    "everyday": 0.0,
+    "new": 1.0,
+    "kb": 4.6,
+    "date": "2026-12-25",
+    "note": "first round"
+   },
+   {
+    "everyday": 0.0,
+    "new": 0.9,
+    "kb": 4.6,
+    "date": "2026-12-25",
+    "note": "long sounds, more words"
+   },
+   {
+    "everyday": 0.0,
+    "new": 0.9,
+    "kb": 4.6,
+    "date": "2026-12-25",
+    "note": "everyday words by their usual reading, checked against eSpeak NG"
+   },
+   {
+    "everyday": 0.0,
+    "new": 0.9,
+    "kb": 4.6,
+    "date": "2026-12-25",
+    "note": "spelling rules of our own for the scripts of India, readings cross-checked",
+    "other": 4.7
+   }
+  ],
+  "other": 4.7
+ },
+ "te": {
+  "code": "te",
+  "name": "Telugu",
+  "own": "తెలుగు",
+  "words": 5347,
+  "kb": 4.6,
+  "new": 0.7,
+  "everyday": 0.5,
+  "known": 28,
+  "rules": 800,
+  "listed": 33,
+  "history": [
+   {
+    "everyday": 2.3,
+    "new": 3.2,
+    "kb": 4.2,
+    "date": "2026-12-25",
+    "note": "first round"
+   },
+   {
+    "everyday": 11.8,
+    "new": 16.4,
+    "kb": 13.4,
+    "date": "2026-12-25",
+    "note": "better sources and script rules"
+   },
+   {
+    "everyday": 3.7,
+    "new": 5.1,
+    "kb": 8.1,
+    "date": "2026-12-25",
+    "note": "rules see kinds of letters"
+   },
+   {
+    "everyday": 2.2,
+    "new": 3.1,
+    "kb": 5.4,
+    "date": "2026-12-25",
+    "note": "running text, nasals of India"
+   },
+   {
+    "everyday": 2.2,
+    "new": 3.0,
+    "kb": 14.7,
+    "date": "2026-12-25",
+    "note": "long sounds, more words"
+   },
+   {
+    "everyday": 2.1,
+    "new": 2.9,
+    "kb": 14.3,
+    "date": "2026-12-25",
+    "note": "everyday words by their usual reading, checked against eSpeak NG"
+   },
+   {
+    "everyday": 0.5,
+    "new": 0.7,
+    "kb": 4.6,
+    "date": "2026-12-25",
+    "note": "spelling rules of our own for the scripts of India, readings cross-checked",
+    "other": 0.3
+   }
+  ],
+  "other": 0.3
+ },
+ "sw": {
+  "code": "sw",
+  "name": "Swahili",
+  "own": "Kiswahili",
+  "words": 48066,
+  "kb": 2.6,
+  "new": 0.4,
+  "everyday": 0.7,
+  "known": 81,
+  "rules": 81,
+  "listed": 0,
+  "history": [
+   {
+    "everyday": 0.1,
+    "new": 0.4,
+    "kb": 4.4,
+    "date": "2026-12-25",
+    "note": "first round"
+   },
+   {
+    "everyday": 0.1,
+    "new": 0.4,
+    "kb": 4.5,
+    "date": "2026-12-25",
+    "note": "long sounds, more words"
+   },
+   {
+    "everyday": 0.7,
+    "new": 0.4,
+    "kb": 2.6,
+    "date": "2026-12-25",
+    "note": "everyday words by their usual reading, checked against eSpeak NG"
+   },
+   {
+    "everyday": 0.7,
+    "new": 0.4,
+    "kb": 2.6,
+    "date": "2026-12-25",
+    "note": "spelling rules of our own for the scripts of India, readings cross-checked",
+    "other": 0.4
+   }
+  ],
+  "other": 0.4
+ },
+ "ha": {
+  "code": "ha",
+  "name": "Hausa",
+  "own": "Hausa",
+  "words": 1743,
+  "kb": 2.8,
+  "new": 0.8,
+  "everyday": 0.7,
+  "known": 19,
+  "rules": 62,
+  "listed": 40,
+  "history": [
+   {
+    "everyday": 0.4,
+    "new": 0.4,
+    "kb": 2.6,
+    "date": "2026-12-25",
+    "note": "first round"
+   },
+   {
+    "everyday": 0.7,
+    "new": 0.8,
+    "kb": 2.7,
+    "date": "2026-12-25",
+    "note": "long sounds, more words"
+   },
+   {
+    "everyday": 0.7,
+    "new": 0.8,
+    "kb": 2.8,
+    "date": "2026-12-25",
+    "note": "everyday words by their usual reading, checked against eSpeak NG"
+   },
+   {
+    "everyday": 0.7,
+    "new": 0.8,
+    "kb": 2.8,
+    "date": "2026-12-25",
+    "note": "spelling rules of our own for the scripts of India, readings cross-checked"
+   }
+  ]
+ },
+ "tr": {
+  "code": "tr",
+  "name": "Turkish",
+  "own": "Türkçe",
+  "words": 11416,
+  "kb": 9.1,
+  "new": 2.2,
+  "everyday": 1.5,
+  "known": 45,
+  "rules": 385,
+  "listed": 526,
+  "history": [
+   {
+    "everyday": 1.5,
+    "new": 2.2,
+    "kb": 9.2,
+    "date": "2026-12-25",
+    "note": "first round"
+   },
+   {
+    "everyday": 1.5,
+    "new": 2.2,
+    "kb": 9.3,
+    "date": "2026-12-25",
+    "note": "rules see kinds of letters"
+   },
+   {
+    "everyday": 1.5,
+    "new": 2.2,
+    "kb": 9.4,
+    "date": "2026-12-25",
+    "note": "long sounds, more words"
+   },
+   {
+    "everyday": 1.5,
+    "new": 2.2,
+    "kb": 9.1,
+    "date": "2026-12-25",
+    "note": "everyday words by their usual reading, checked against eSpeak NG"
+   },
+   {
+    "everyday": 1.5,
+    "new": 2.2,
+    "kb": 9.1,
+    "date": "2026-12-25",
+    "note": "spelling rules of our own for the scripts of India, readings cross-checked",
+    "other": 0.2
+   }
+  ],
+  "other": 0.2
+ },
+ "pnb": {
+  "code": "pnb",
+  "name": "Punjabi (Pakistan)",
+  "own": "پنجابی",
+  "words": 1137,
+  "kb": 27.4,
+  "new": 17.4,
+  "everyday": 7.4,
+  "known": 90,
+  "rules": 1314,
+  "listed": 2978,
+  "history": [
+   {
+    "everyday": 19.1,
+    "new": 22.9,
+    "kb": 13.7,
+    "date": "2026-12-25",
+    "note": "first round"
+   },
+   {
+    "everyday": 17.1,
+    "new": 21.9,
+    "kb": 74.7,
+    "date": "2026-12-25",
+    "note": "better sources and script rules"
+   },
+   {
+    "everyday": 16.2,
+    "new": 20.8,
+    "kb": 74.5,
+    "date": "2026-12-25",
+    "note": "rules see kinds of letters"
+   },
+   {
+    "everyday": 9.9,
+    "new": 19.5,
+    "kb": 28.3,
+    "date": "2026-12-25",
+    "note": "running text, nasals of India"
+   },
+   {
+    "everyday": 9.9,
+    "new": 19.9,
+    "kb": 28.5,
+    "date": "2026-12-25",
+    "note": "long sounds, more words"
+   },
+   {
+    "everyday": 9.1,
+    "new": 20.1,
+    "kb": 28.1,
+    "date": "2026-12-25",
+    "note": "everyday words by their usual reading, checked against eSpeak NG"
+   },
+   {
+    "everyday": 7.4,
+    "new": 17.4,
+    "kb": 27.4,
+    "date": "2026-12-25",
+    "note": "spelling rules of our own for the scripts of India, readings cross-checked"
+   },
+   {
+    "everyday": 7.4,
+    "new": 17.4,
+    "kb": 27.4,
+    "date": "2026-12-25",
+    "note": "simplified characters, numbers"
+   }
+  ]
+ },
+ "tl": {
+  "code": "tl",
+  "name": "Tagalog",
+  "own": "Tagalog",
+  "words": 25305,
+  "kb": 8.8,
+  "new": 2.9,
+  "everyday": 1.3,
+  "known": 79,
+  "rules": 495,
+  "listed": 740,
+  "history": [
+   {
+    "everyday": 1.3,
+    "new": 3.0,
+    "kb": 9.1,
+    "date": "2026-12-25",
+    "note": "first round"
+   },
+   {
+    "everyday": 1.3,
+    "new": 3.0,
+    "kb": 9.1,
+    "date": "2026-12-25",
+    "note": "long sounds, more words"
+   },
+   {
+    "everyday": 1.3,
+    "new": 2.9,
+    "kb": 8.8,
+    "date": "2026-12-25",
+    "note": "everyday words by their usual reading, checked against eSpeak NG"
+   },
+   {
+    "everyday": 1.3,
+    "new": 2.9,
+    "kb": 8.8,
+    "date": "2026-12-25",
+    "note": "spelling rules of our own for the scripts of India, readings cross-checked"
+   }
+  ]
+ },
+ "ta": {
+  "code": "ta",
+  "name": "Tamil",
+  "own": "தமிழ்",
+  "words": 10113,
+  "kb": 5.7,
+  "new": 0.6,
+  "everyday": 0.3,
+  "known": 45,
+  "rules": 1036,
+  "listed": 48,
+  "history": [
+   {
+    "everyday": 1.3,
+    "new": 2.4,
+    "kb": 10.2,
+    "date": "2026-12-25",
+    "note": "first round"
+   },
+   {
+    "everyday": 1.2,
+    "new": 2.1,
+    "kb": 9.2,
+    "date": "2026-12-25",
+    "note": "rules see kinds of letters"
+   },
+   {
+    "everyday": 1.1,
+    "new": 2.0,
+    "kb": 9.7,
+    "date": "2026-12-25",
+    "note": "long sounds, more words"
+   },
+   {
+    "everyday": 1.2,
+    "new": 2.2,
+    "kb": 9.2,
+    "date": "2026-12-25",
+    "note": "everyday words by their usual reading, checked against eSpeak NG"
+   },
+   {
+    "everyday": 0.3,
+    "new": 0.6,
+    "kb": 5.7,
+    "date": "2026-12-25",
+    "note": "spelling rules of our own for the scripts of India, readings cross-checked",
+    "other": 4.4
+   }
+  ],
+  "other": 4.4
+ },
+ "wuu": {
+  "code": "wuu",
+  "name": "Shanghainese (Wu)",
+  "own": "吴语",
+  "words": 11096,
+  "kb": 20.2,
+  "new": 2.5,
+  "everyday": 0.6,
+  "known": 78,
+  "rules": 2843,
+  "listed": 41,
+  "history": [
+   {
+    "everyday": 0.6,
+    "new": 2.6,
+    "kb": 16.0,
+    "date": "2026-12-25",
+    "note": "first round"
+   },
+   {
+    "everyday": 0.7,
+    "new": 3.1,
+    "kb": 15.2,
+    "date": "2026-12-25",
+    "note": "running text, nasals of India"
+   },
+   {
+    "everyday": 0.7,
+    "new": 3.1,
+    "kb": 15.2,
+    "date": "2026-12-25",
+    "note": "long sounds, more words"
+   },
+   {
+    "everyday": 0.6,
+    "new": 2.5,
+    "kb": 15.2,
+    "date": "2026-12-25",
+    "note": "everyday words by their usual reading, checked against eSpeak NG"
+   },
+   {
+    "everyday": 0.6,
+    "new": 2.5,
+    "kb": 15.2,
+    "date": "2026-12-25",
+    "note": "known words split up phrases without spaces"
+   },
+   {
+    "everyday": 0.6,
+    "new": 2.5,
+    "kb": 15.2,
+    "date": "2026-12-25",
+    "note": "spelling rules of our own for the scripts of India, readings cross-checked"
+   },
+   {
+    "everyday": 0.6,
+    "new": 2.5,
+    "kb": 20.2,
+    "date": "2026-12-25",
+    "note": "simplified characters, numbers"
+   }
+  ]
+ },
+ "fa": {
+  "code": "fa",
+  "name": "Persian",
+  "own": "فارسی",
+  "words": 12794,
+  "kb": 33.1,
+  "new": 14.8,
+  "everyday": 2.7,
+  "known": 82,
+  "rules": 7236,
+  "listed": 341,
+  "history": [
+   {
+    "everyday": 4.1,
+    "new": 20.1,
+    "kb": 49.4,
+    "date": "2026-12-25",
+    "note": "first round"
+   },
+   {
+    "everyday": 3.4,
+    "new": 18.1,
+    "kb": 39.4,
+    "date": "2026-12-25",
+    "note": "better sources and script rules"
+   },
+   {
+    "everyday": 3.4,
+    "new": 18.2,
+    "kb": 39.8,
+    "date": "2026-12-25",
+    "note": "rules see kinds of letters"
+   },
+   {
+    "everyday": 3.7,
+    "new": 19.9,
+    "kb": 45.6,
+    "date": "2026-12-25",
+    "note": "long sounds, more words"
+   },
+   {
+    "everyday": 2.7,
+    "new": 14.8,
+    "kb": 33.0,
+    "date": "2026-12-25",
+    "note": "everyday words by their usual reading, checked against eSpeak NG"
+   },
+   {
+    "everyday": 2.7,
+    "new": 14.8,
+    "kb": 33.1,
+    "date": "2026-12-25",
+    "note": "spelling rules of our own for the scripts of India, readings cross-checked",
+    "other": 6.9
+   }
+  ],
+  "other": 6.9
+ },
+ "ko": {
+  "code": "ko",
+  "name": "Korean",
+  "own": "한국어",
+  "words": 74350,
+  "kb": 27.7,
+  "new": 1.4,
+  "everyday": 0.2,
+  "known": 84,
+  "rules": 2944,
+  "listed": 459,
+  "history": [
+   {
+    "everyday": 0.2,
+    "new": 1.4,
+    "kb": 22.6,
+    "date": "2026-12-25",
+    "note": "first round"
+   },
+   {
+    "everyday": 0.2,
+    "new": 1.4,
+    "kb": 22.6,
+    "date": "2026-12-25",
+    "note": "long sounds, more words"
+   },
+   {
+    "everyday": 0.2,
+    "new": 1.4,
+    "kb": 22.0,
+    "date": "2026-12-25",
+    "note": "everyday words by their usual reading, checked against eSpeak NG"
+   },
+   {
+    "everyday": 0.2,
+    "new": 1.4,
+    "kb": 22.0,
+    "date": "2026-12-25",
+    "note": "spelling rules of our own for the scripts of India, readings cross-checked"
+   },
+   {
+    "everyday": 0.2,
+    "new": 1.4,
+    "kb": 27.7,
+    "date": "2026-12-25",
+    "note": "every syllable block",
+    "other": 5.7
+   }
+  ],
+  "other": 5.7
+ },
+ "am": {
+  "code": "am",
+  "name": "Amharic",
+  "own": "አማርኛ",
+  "words": 251,
+  "kb": 7.8,
+  "new": 2.5,
+  "everyday": 2.4,
+  "known": 4,
+  "rules": 1703,
+  "listed": 5,
+  "history": [
+   {
+    "everyday": 5.9,
+    "new": 6.2,
+    "kb": 7.0,
+    "date": "2026-12-25",
+    "note": "first round"
+   },
+   {
+    "everyday": 5.9,
+    "new": 6.2,
+    "kb": 7.0,
+    "date": "2026-12-25",
+    "note": "better sources and script rules"
+   },
+   {
+    "everyday": 3.6,
+    "new": 3.8,
+    "kb": 3.4,
+    "date": "2026-12-25",
+    "note": "running text, nasals of India"
+   },
+   {
+    "everyday": 3.6,
+    "new": 3.8,
+    "kb": 3.5,
+    "date": "2026-12-25",
+    "note": "long sounds, more words"
+   },
+   {
+    "everyday": 3.6,
+    "new": 3.8,
+    "kb": 7.7,
+    "date": "2026-12-25",
+    "note": "everyday words by their usual reading, checked against eSpeak NG"
+   },
+   {
+    "everyday": 2.4,
+    "new": 2.5,
+    "kb": 7.8,
+    "date": "2026-12-25",
+    "note": "spelling rules of our own for the scripts of India, readings cross-checked",
+    "other": 11.6
+   }
+  ],
+  "other": 11.6
+ },
+ "th": {
+  "code": "th",
+  "name": "Thai",
+  "own": "ไทย",
+  "words": 29352,
+  "kb": 58.0,
+  "new": 11.7,
+  "everyday": 3.8,
+  "rules": 3208,
+  "listed": 6000,
+  "history": [
+   {
+    "everyday": 8.0,
+    "new": 9.6,
+    "kb": 15.7,
+    "date": "2026-12-25",
+    "note": "first round"
+   },
+   {
+    "everyday": 6.3,
+    "new": 7.3,
+    "kb": 38.9,
+    "date": "2026-12-25",
+    "note": "rules see kinds of letters"
+   },
+   {
+    "everyday": 11.7,
+    "new": 11.5,
+    "kb": 41.7,
+    "date": "2026-12-25",
+    "note": "long sounds, more words"
+   },
+   {
+    "everyday": 3.8,
+    "new": 11.7,
+    "kb": 58.0,
+    "date": "2026-12-25",
+    "note": "known words split up phrases without spaces"
+   },
+   {
+    "everyday": 3.8,
+    "new": 11.7,
+    "kb": 58.0,
+    "date": "2026-12-25",
+    "note": "spelling rules of our own for the scripts of India, readings cross-checked"
+   }
+  ]
+ },
+ "jv": {
+  "code": "jv",
+  "name": "Javanese",
+  "own": "Basa Jawa",
+  "words": 53687,
+  "kb": 9.2,
+  "new": 6.3,
+  "everyday": 0.8,
+  "known": 87,
+  "rules": 1905,
+  "listed": 82,
+  "history": [
+   {
+    "everyday": 7.9,
+    "new": 9.2,
+    "kb": 4.0,
+    "date": "2026-12-25",
+    "note": "first round"
+   },
+   {
+    "everyday": 0.8,
+    "new": 6.4,
+    "kb": 8.9,
+    "date": "2026-12-25",
+    "note": "better sources and script rules"
+   },
+   {
+    "everyday": 0.8,
+    "new": 6.3,
+    "kb": 9.3,
+    "date": "2026-12-25",
+    "note": "long sounds, more words"
+   },
+   {
+    "everyday": 0.8,
+    "new": 6.3,
+    "kb": 9.2,
+    "date": "2026-12-25",
+    "note": "everyday words by their usual reading, checked against eSpeak NG"
+   },
+   {
+    "everyday": 0.8,
+    "new": 6.3,
+    "kb": 9.2,
+    "date": "2026-12-25",
+    "note": "spelling rules of our own for the scripts of India, readings cross-checked"
+   }
+  ]
+ },
+ "it": {
+  "code": "it",
+  "name": "Italian",
+  "own": "Italiano",
+  "words": 81297,
+  "kb": 13.2,
+  "new": 0.8,
+  "everyday": 0.1,
+  "known": 85,
+  "rules": 750,
+  "listed": 1050,
+  "history": [
+   {
+    "everyday": 0.2,
+    "new": 0.9,
+    "kb": 11.8,
+    "date": "2026-12-25",
+    "note": "first round"
+   },
+   {
+    "everyday": 0.1,
+    "new": 0.9,
+    "kb": 13.1,
+    "date": "2026-12-25",
+    "note": "long sounds, more words"
+   },
+   {
+    "everyday": 0.1,
+    "new": 0.8,
+    "kb": 13.2,
+    "date": "2026-12-25",
+    "note": "everyday words by their usual reading, checked against eSpeak NG"
+   },
+   {
+    "everyday": 0.1,
+    "new": 0.8,
+    "kb": 13.2,
+    "date": "2026-12-25",
+    "note": "spelling rules of our own for the scripts of India, readings cross-checked",
+    "other": 0.0
+   }
+  ],
+  "other": 0.0
+ },
+ "gu": {
+  "code": "gu",
+  "name": "Gujarati",
+  "own": "ગુજરાતી",
+  "words": 4072,
+  "kb": 5.2,
+  "new": 4.0,
+  "everyday": 2.8,
+  "known": 30,
+  "rules": 861,
+  "listed": 118,
+  "history": [
+   {
+    "everyday": 4.6,
+    "new": 6.6,
+    "kb": 3.7,
+    "date": "2026-12-25",
+    "note": "first round"
+   },
+   {
+    "everyday": 5.1,
+    "new": 7.3,
+    "kb": 10.4,
+    "date": "2026-12-25",
+    "note": "better sources and script rules"
+   },
+   {
+    "everyday": 4.9,
+    "new": 6.9,
+    "kb": 9.8,
+    "date": "2026-12-25",
+    "note": "rules see kinds of letters"
+   },
+   {
+    "everyday": 4.1,
+    "new": 5.8,
+    "kb": 5.0,
+    "date": "2026-12-25",
+    "note": "running text, nasals of India"
+   },
+   {
+    "everyday": 3.7,
+    "new": 5.2,
+    "kb": 12.6,
+    "date": "2026-12-25",
+    "note": "long sounds, more words"
+   },
+   {
+    "everyday": 3.6,
+    "new": 5.2,
+    "kb": 12.7,
+    "date": "2026-12-25",
+    "note": "everyday words by their usual reading, checked against eSpeak NG"
+   },
+   {
+    "everyday": 2.8,
+    "new": 4.0,
+    "kb": 5.2,
+    "date": "2026-12-25",
+    "note": "spelling rules of our own for the scripts of India, readings cross-checked",
+    "other": 3.4
+   }
+  ],
+  "other": 3.4
+ },
+ "kn": {
+  "code": "kn",
+  "name": "Kannada",
+  "own": "ಕನ್ನಡ",
+  "words": 1687,
+  "kb": 2.3,
+  "new": 1.1,
+  "everyday": 0.8,
+  "known": 23,
+  "rules": 154,
+  "listed": 20,
+  "history": [
+   {
+    "everyday": 4.1,
+    "new": 5.3,
+    "kb": 2.4,
+    "date": "2026-12-25",
+    "note": "first round"
+   },
+   {
+    "everyday": 3.0,
+    "new": 3.9,
+    "kb": 5.7,
+    "date": "2026-12-25",
+    "note": "better sources and script rules"
+   },
+   {
+    "everyday": 2.7,
+    "new": 3.5,
+    "kb": 5.0,
+    "date": "2026-12-25",
+    "note": "rules see kinds of letters"
+   },
+   {
+    "everyday": 3.0,
+    "new": 3.9,
+    "kb": 3.3,
+    "date": "2026-12-25",
+    "note": "running text, nasals of India"
+   },
+   {
+    "everyday": 2.5,
+    "new": 3.3,
+    "kb": 5.7,
+    "date": "2026-12-25",
+    "note": "long sounds, more words"
+   },
+   {
+    "everyday": 2.6,
+    "new": 3.4,
+    "kb": 5.7,
+    "date": "2026-12-25",
+    "note": "everyday words by their usual reading, checked against eSpeak NG"
+   },
+   {
+    "everyday": 0.8,
+    "new": 1.1,
+    "kb": 2.3,
+    "date": "2026-12-25",
+    "note": "spelling rules of our own for the scripts of India, readings cross-checked",
+    "other": 0.8
+   }
+  ],
+  "other": 0.8
+ },
+ "ro": {
+  "code": "ro",
+  "name": "Romanian",
+  "own": "Română",
+  "words": 79645,
+  "kb": 6.3,
+  "new": 0.4,
+  "everyday": 0.1,
+  "known": 85,
+  "rules": 373,
+  "listed": 309,
+  "history": [
+   {
+    "everyday": 0.1,
+    "new": 0.4,
+    "kb": 6.4,
+    "date": "2026-12-25",
+    "note": "first round"
+   },
+   {
+    "everyday": 0.1,
+    "new": 0.4,
+    "kb": 6.3,
+    "date": "2026-12-25",
+    "note": "long sounds, more words"
+   },
+   {
+    "everyday": 0.1,
+    "new": 0.4,
+    "kb": 6.3,
+    "date": "2026-12-25",
+    "note": "everyday words by their usual reading, checked against eSpeak NG"
+   },
+   {
+    "everyday": 0.1,
+    "new": 0.4,
+    "kb": 6.3,
+    "date": "2026-12-25",
+    "note": "spelling rules of our own for the scripts of India, readings cross-checked",
+    "other": 0.8
+   }
+  ],
+  "other": 0.8
+ },
+ "pl": {
+  "code": "pl",
+  "name": "Polish",
+  "own": "Polski",
+  "words": 146010,
+  "kb": 20.4,
+  "new": 1.8,
+  "everyday": 1.2,
+  "known": 83,
+  "rules": 518,
+  "listed": 2317,
+  "history": [
+   {
+    "everyday": 1.2,
+    "new": 2.0,
+    "kb": 14.5,
+    "date": "2026-12-25",
+    "note": "first round"
+   },
+   {
+    "everyday": 1.2,
+    "new": 1.8,
+    "kb": 20.4,
+    "date": "2026-12-25",
+    "note": "long sounds, more words"
+   },
+   {
+    "everyday": 1.2,
+    "new": 1.8,
+    "kb": 20.4,
+    "date": "2026-12-25",
+    "note": "everyday words by their usual reading, checked against eSpeak NG"
+   },
+   {
+    "everyday": 1.2,
+    "new": 1.8,
+    "kb": 20.4,
+    "date": "2026-12-25",
+    "note": "spelling rules of our own for the scripts of India, readings cross-checked",
+    "other": 4.0
+   }
+  ],
+  "other": 4.0
+ },
+ "uk": {
+  "code": "uk",
+  "name": "Ukrainian",
+  "own": "Українська",
+  "words": 50670,
+  "kb": 34.3,
+  "new": 2.6,
+  "everyday": 0.5,
+  "known": 82,
+  "rules": 2586,
+  "listed": 2500,
+  "history": [
+   {
+    "everyday": 0.6,
+    "new": 2.8,
+    "kb": 33.8,
+    "date": "2026-12-25",
+    "note": "first round"
+   },
+   {
+    "everyday": 0.5,
+    "new": 2.6,
+    "kb": 34.1,
+    "date": "2026-12-25",
+    "note": "long sounds, more words"
+   },
+   {
+    "everyday": 0.5,
+    "new": 2.6,
+    "kb": 34.1,
+    "date": "2026-12-25",
+    "note": "everyday words by their usual reading, checked against eSpeak NG"
+   },
+   {
+    "everyday": 0.5,
+    "new": 2.6,
+    "kb": 34.3,
+    "date": "2026-12-25",
+    "note": "spelling rules of our own for the scripts of India, readings cross-checked",
+    "other": 14.3
+   }
+  ],
+  "other": 14.3
+ },
+ "nl": {
+  "code": "nl",
+  "name": "Dutch",
+  "own": "Nederlands",
+  "words": 134781,
+  "kb": 36.6,
+  "new": 2.6,
+  "everyday": 0.4,
+  "known": 89,
+  "rules": 3039,
+  "listed": 2417,
+  "history": [
+   {
+    "everyday": 0.5,
+    "new": 2.8,
+    "kb": 30.9,
+    "date": "2026-12-25",
+    "note": "first round"
+   },
+   {
+    "everyday": 0.4,
+    "new": 2.5,
+    "kb": 35.8,
+    "date": "2026-12-25",
+    "note": "long sounds, more words"
+   },
+   {
+    "everyday": 0.4,
+    "new": 2.6,
+    "kb": 36.6,
+    "date": "2026-12-25",
+    "note": "everyday words by their usual reading, checked against eSpeak NG"
+   },
+   {
+    "everyday": 0.4,
+    "new": 2.6,
+    "kb": 36.6,
+    "date": "2026-12-25",
+    "note": "spelling rules of our own for the scripts of India, readings cross-checked",
+    "other": 2.5
+   }
+  ],
+  "other": 2.5
+ },
+ "el": {
+  "code": "el",
+  "name": "Greek",
+  "own": "Ελληνικά",
+  "words": 18975,
+  "kb": 4.5,
+  "new": 0.6,
+  "everyday": 0.4,
+  "known": 42,
+  "rules": 390,
+  "listed": 110,
+  "history": [
+   {
+    "everyday": 0.4,
+    "new": 0.6,
+    "kb": 4.4,
+    "date": "2026-12-25",
+    "note": "first round"
+   },
+   {
+    "everyday": 0.4,
+    "new": 0.6,
+    "kb": 4.5,
+    "date": "2026-12-25",
+    "note": "long sounds, more words"
+   },
+   {
+    "everyday": 0.4,
+    "new": 0.6,
+    "kb": 4.5,
+    "date": "2026-12-25",
+    "note": "everyday words by their usual reading, checked against eSpeak NG"
+   },
+   {
+    "everyday": 0.4,
+    "new": 0.6,
+    "kb": 4.5,
+    "date": "2026-12-25",
+    "note": "spelling rules of our own for the scripts of India, readings cross-checked",
+    "other": 2.3
+   }
+  ],
+  "other": 2.3
+ },
+ "cs": {
+  "code": "cs",
+  "name": "Czech",
+  "own": "Čeština",
+  "words": 63085,
+  "kb": 7.9,
+  "new": 0.5,
+  "everyday": 0.2,
+  "known": 64,
+  "rules": 372,
+  "listed": 425,
+  "history": [
+   {
+    "everyday": 0.2,
+    "new": 0.5,
+    "kb": 6.6,
+    "date": "2026-12-25",
+    "note": "first round"
+   },
+   {
+    "everyday": 0.2,
+    "new": 0.5,
+    "kb": 7.9,
+    "date": "2026-12-25",
+    "note": "long sounds, more words"
+   },
+   {
+    "everyday": 0.2,
+    "new": 0.5,
+    "kb": 7.9,
+    "date": "2026-12-25",
+    "note": "everyday words by their usual reading, checked against eSpeak NG"
+   },
+   {
+    "everyday": 0.2,
+    "new": 0.5,
+    "kb": 7.9,
+    "date": "2026-12-25",
+    "note": "spelling rules of our own for the scripts of India, readings cross-checked",
+    "other": 0.0
+   }
+  ],
+  "other": 0.0
+ },
+ "hu": {
+  "code": "hu",
+  "name": "Hungarian",
+  "own": "Magyar",
+  "words": 63940,
+  "kb": 7.1,
+  "new": 0.3,
+  "everyday": 0.0,
+  "known": 87,
+  "rules": 739,
+  "listed": 190,
+  "history": [
+   {
+    "everyday": 0.0,
+    "new": 0.3,
+    "kb": 6.5,
+    "date": "2026-12-25",
+    "note": "first round"
+   },
+   {
+    "everyday": 0.0,
+    "new": 0.3,
+    "kb": 7.1,
+    "date": "2026-12-25",
+    "note": "long sounds, more words"
+   },
+   {
+    "everyday": 0.0,
+    "new": 0.3,
+    "kb": 7.1,
+    "date": "2026-12-25",
+    "note": "everyday words by their usual reading, checked against eSpeak NG"
+   },
+   {
+    "everyday": 0.0,
+    "new": 0.3,
+    "kb": 7.1,
+    "date": "2026-12-25",
+    "note": "spelling rules of our own for the scripts of India, readings cross-checked",
+    "other": 0.2
+   }
+  ],
+  "other": 0.2
+ },
+ "sv": {
+  "code": "sv",
+  "name": "Swedish",
+  "own": "Svenska",
+  "words": 22639,
+  "kb": 19.0,
+  "new": 2.9,
+  "everyday": 0.6,
+  "known": 81,
+  "rules": 1636,
+  "listed": 1148,
+  "history": [
+   {
+    "everyday": 0.7,
+    "new": 3.1,
+    "kb": 19.5,
+    "date": "2026-12-25",
+    "note": "first round"
+   },
+   {
+    "everyday": 0.6,
+    "new": 3.0,
+    "kb": 19.7,
+    "date": "2026-12-25",
+    "note": "long sounds, more words"
+   },
+   {
+    "everyday": 0.6,
+    "new": 2.9,
+    "kb": 19.1,
+    "date": "2026-12-25",
+    "note": "everyday words by their usual reading, checked against eSpeak NG"
+   },
+   {
+    "everyday": 0.6,
+    "new": 2.9,
+    "kb": 19.0,
+    "date": "2026-12-25",
+    "note": "spelling rules of our own for the scripts of India, readings cross-checked",
+    "other": 4.1
+   }
+  ],
+  "other": 4.1
+ },
+ "yue": {
+  "code": "yue",
+  "name": "Cantonese",
+  "own": "粵語",
+  "words": 46100,
+  "kb": 42.4,
+  "new": 0.9,
+  "everyday": 0.9,
+  "rules": 5951,
+  "listed": 337,
+  "history": [
+   {
+    "everyday": 0.8,
+    "new": 0.9,
+    "kb": 29.9,
+    "date": "2026-12-25",
+    "note": "running text, nasals of India"
+   },
+   {
+    "everyday": 0.8,
+    "new": 0.9,
+    "kb": 29.9,
+    "date": "2026-12-25",
+    "note": "long sounds, more words"
+   },
+   {
+    "everyday": 0.9,
+    "new": 0.9,
+    "kb": 42.4,
+    "date": "2026-12-25",
+    "note": "everyday words by their usual reading, checked against eSpeak NG"
+   },
+   {
+    "everyday": 0.9,
+    "new": 0.9,
+    "kb": 42.4,
+    "date": "2026-12-25",
+    "note": "known words split up phrases without spaces"
+   },
+   {
+    "everyday": 0.9,
+    "new": 0.9,
+    "kb": 42.4,
+    "date": "2026-12-25",
+    "note": "spelling rules of our own for the scripts of India, readings cross-checked",
+    "other": 7.1
+   }
+  ],
+  "other": 7.1
+ },
+ "ja": {
+  "code": "ja",
+  "name": "Japanese",
+  "own": "日本語",
+  "words": 101366,
+  "kb": 92.9,
+  "new": 10.8,
+  "everyday": 5.8,
+  "rules": 19723,
+  "listed": 490,
+  "history": [
+   {
+    "everyday": 6.1,
+    "new": 10.2,
+    "kb": 80.4,
+    "date": "2026-12-25",
+    "note": "running text, nasals of India"
+   },
+   {
+    "everyday": 5.7,
+    "new": 9.1,
+    "kb": 93.9,
+    "date": "2026-12-25",
+    "note": "long sounds, more words"
+   },
+   {
+    "everyday": 5.8,
+    "new": 10.8,
+    "kb": 92.9,
+    "date": "2026-12-25",
+    "note": "known words split up phrases without spaces"
+   },
+   {
+    "everyday": 5.8,
+    "new": 10.8,
+    "kb": 92.9,
+    "date": "2026-12-25",
+    "note": "spelling rules of our own for the scripts of India, readings cross-checked"
+   }
+  ]
+ }
+}

@@ -1,0 +1,24 @@
+<Project>
+  <!-- The same for every package in this folder -->
+  <PropertyGroup>
+    <Version>0.1.0</Version>
+    <Authors>nullkelvin</Authors>
+    <Copyright>Copyright 2026 The Mascaron authors</Copyright>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageProjectUrl>https://mascaron.dev</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/nullkelvin/mascaron</RepositoryUrl>
+    <PackageTags>face avatar talking-head lip-sync viseme ai-agent animation</PackageTags>
+    <PackageReadmeFile>readme.md</PackageReadmeFile>
+    <PackageIcon>icon.png</PackageIcon>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="$(MSBuildProjectDirectory)/readme.md" Pack="true" PackagePath="" Condition="Exists('$(MSBuildProjectDirectory)/readme.md')" />
+    <None Include="$(MSBuildThisFileDirectory)icon.png" Pack="true" PackagePath="" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Mascaron</title>
+<style>body { margin: 0; background: #0f2224 } mascaron-face { height: 100vh }</style>
+<mascaron-face src="../../faces/windswept.masc" mode="photo" expression="smile"></mascaron-face>
+<script type="module">
+  import './mascaron.js';
+  const face = document.querySelector('mascaron-face');
+  face.addEventListener('ready', () => { face.player.enter('gather'); });
+  face.addEventListener('click', () => face.player.mime('Hello! I am made of dots.', 'en'));
+  addEventListener('pointermove', e => face.player?.follow(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2));
+</script>

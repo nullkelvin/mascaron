@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{TITLE}}</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0f2224;--ink:#e9f1ef;--soft:#9fb8b6;--line:#2b4649;--skin:#e9a877}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Figtree,system-ui,sans-serif;display:grid;grid-template-rows:minmax(0,1fr) auto auto auto auto auto;grid-template-columns:minmax(0,1fr);height:100dvh;overflow:hidden}
+#stage{position:relative;min-height:0;transition:background .3s}
+#stage.photo{background:{{GROUND}}}
+.bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:center;padding:8px 16px 18px}
+.faces{display:flex;gap:8px;overflow-x:auto;padding:12px 16px 4px;scrollbar-width:none}
+.faces::before,.faces::after{content:"";margin:auto}
+.faces button{flex:none;min-width:max-content;white-space:nowrap}
+#talk{padding:4px 0 0}
+#talk[hidden]{display:none}
+#line{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:4px 16px 0;margin:0}
+#words{flex:1 1 220px;max-width:460px}
+input,select{font:16px/1 Figtree,system-ui,sans-serif;color:var(--ink);background:#0b1a1c;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 12px}
+input:focus-visible,select:focus-visible{outline:2px solid var(--skin);outline-offset:1px}
+#note{margin:6px 16px 0;text-align:center;color:var(--soft);min-height:1.4em;overflow-wrap:anywhere;font-size:14px}
+#shapes button{padding:0 12px;font-weight:400}
+#moves{padding-top:4px}
+#moves[hidden]{display:none}
+#moves .faces{padding:6px 16px 0;gap:6px;align-items:center}
+#moves .faces button{padding:0 12px}
+#moves .faces span{flex:none;width:42px;color:var(--soft);font-size:14px}
+#moves p{margin:6px 16px 0;text-align:center;color:var(--soft);font-size:14px}
+#moves button.runs{border-color:var(--skin);color:var(--skin)}
+#draw{position:absolute;inset:0;width:100%;height:100%;z-index:1;cursor:crosshair;touch-action:none}
+#draw[hidden],#track[hidden]{display:none}
+#trace{fill:none;stroke:var(--skin);stroke-width:2;stroke-dasharray:2 7;stroke-linecap:round;opacity:.8}
+#dots circle{fill:var(--bg);stroke:var(--skin);stroke-width:2}
+#now{fill:var(--skin)}
+#track{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:center;padding:10px 16px 0}
+#track label{display:flex;gap:10px;align-items:center;color:var(--soft)}
+#secs{accent-color:var(--skin);width:120px;padding:0;border:0;background:none}
+#tip{flex-basis:100%;margin:0;text-align:center;color:var(--soft);font-size:14px;min-height:1.4em}
+@media(max-width:600px){.tints button{padding:0 11px}.faces button{padding:0 12px}#faces{display:grid;grid-auto-flow:column;grid-template-rows:auto auto;grid-auto-columns:max-content;justify-content:start}#faces::before,#faces::after{content:none}
+body.route #faces,body.route #n{display:none}#track button{padding:0 11px}#secs{width:74px}#track{gap:6px 8px;padding:10px 8px 0}}
+@media(min-width:601px){#faces{flex-wrap:wrap;justify-content:center}#faces::before,#faces::after{content:none}}
+@media(max-width:600px),(max-height:899px){body.moves #faces{display:none}}
+#moves .faces::before,#moves .faces::after{content:none}
+@media(max-width:600px){body.moves .n{display:none}}
+@media(min-width:601px){#moves:not([hidden]){display:grid;grid-template-columns:minmax(0,max-content);justify-content:center}}
+@media(pointer:fine){button,input,select{min-height:36px;font-size:15px}#faces{gap:6px}#faces button{padding:0 12px}}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+button{font:600 16px/1 inherit;font-family:inherit;color:var(--ink);background:none;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 16px;cursor:pointer}
+.seg button{border:0;border-radius:0}
+.tints>span{display:flex}
+.tints>span+*,.tints>button+*,.tints>button{border-left:1px solid var(--line)}
+.tints input{appearance:none;-webkit-appearance:none;width:36px;min-height:0;height:auto;align-self:stretch;padding:0 7px;border:0;border-radius:0;background:none;cursor:pointer}
+.tints input+input{margin-left:-6px}
+.tints input:hover{background:#1a3235}
+.tints input:focus-visible{outline-offset:-3px}
+.tints input::-webkit-color-swatch-wrapper{padding:0;display:flex;align-items:center}
+.tints input::-webkit-color-swatch{flex:none;width:22px;height:22px;border:1px solid #fff5;border-radius:50%}
+.tints input::-moz-color-swatch{width:22px;height:22px;border:1px solid #fff5;border-radius:50%}
+#plain{width:40px;padding:0}
+#plain svg{display:block;margin:auto}
+#plain:disabled{color:var(--line);cursor:default;background:none}
+button:hover{background:#1a3235}
+button[aria-pressed=true]{background:var(--skin);color:#1d120a}
+button:focus-visible,canvas:focus-visible{outline:2px solid var(--skin);outline-offset:-3px}
+.n{position:absolute;right:16px;bottom:8px;font-size:14px;color:var(--soft);font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<div id="stage" class="{{MODE}}"><svg id="draw" hidden aria-label="Click to add points, or drag to draw a path for the eyes"><path id="trace"/><g id="dots"></g><circle id="now" r="7"/></svg><span class="n" id="n"></span></div>
+<div class="faces" id="faces" role="group" aria-label="Expression">
+  <button id="x-auto" data-x="auto" aria-pressed="false">Auto</button>
+  <button id="x-neutral" data-x="neutral" aria-pressed="true">Neutral</button>
+  <button id="x-talk" data-x="talk" aria-pressed="false">Talk</button>
+  <button id="x-smile" data-x="smile" aria-pressed="false">Smile</button>
+  <button id="x-laugh" data-x="laugh" aria-pressed="false">Laugh</button>
+  <button id="x-smirk" data-x="smirk" aria-pressed="false">Smirk</button>
+  <button id="x-shy" data-x="shy" aria-pressed="false">Shy</button>
+  <button id="x-kiss" data-x="kiss" aria-pressed="false">Kiss</button>
+  <button id="x-surprised" data-x="surprised" aria-pressed="false">Surprised</button>
+  <button id="x-fear" data-x="fear" aria-pressed="false">Fear</button>
+  <button id="x-sad" data-x="sad" aria-pressed="false">Sad</button>
+  <button id="x-pain" data-x="pain" aria-pressed="false">Pain</button>
+  <button id="x-angry" data-x="angry" aria-pressed="false">Angry</button>
+  <button id="x-disgust" data-x="disgust" aria-pressed="false">Disgusted</button>
+  <button id="x-contempt" data-x="contempt" aria-pressed="false">Contempt</button>
+  <button id="x-pout" data-x="pout" aria-pressed="false">Pout</button>
+  <button id="x-thinking" data-x="thinking" aria-pressed="false">Thinking</button>
+  <button id="x-confused" data-x="confused" aria-pressed="false">Confused</button>
+  <button id="x-sceptical" data-x="sceptical" aria-pressed="false">Sceptical</button>
+  <button id="x-bored" data-x="bored" aria-pressed="false">Bored</button>
+  <button id="x-eyeroll" data-x="eyeroll" aria-pressed="false">Eye-roll</button>
+  <button id="x-sleepy" data-x="sleepy" aria-pressed="false">Sleepy</button>
+  <button id="x-yawn" data-x="yawn" aria-pressed="false">Yawn</button>
+  <button id="blink">Blink</button>
+  <button id="wink">Wink</button>
+</div>
+<div id="moves" role="group" aria-label="Dot animations" hidden></div>
+<div id="talk" hidden>
+  <form id="line">
+    <input id="words" type="text" maxlength="400" aria-label="What to say" value="Hello, nice to meet you.">
+    <select id="lang" aria-label="Language">
+      <option value="en">English</option><option value="ipa">IPA (any language)</option>
+    </select>
+    <button type="button" id="learn">Add language</button><input id="files" type="file" accept=".lang" multiple hidden>
+    <button id="say">Say it</button>
+  </form>
+  <p id="note" role="status"></p>
+  <div class="faces" id="shapes" role="group" aria-label="Mouth shapes"></div>
+</div>
+<div id="track" hidden>
+  <p id="tip" role="status"></p>
+  <div class="seg" role="group" aria-label="How the eyes move along the path">
+    <button id="p-curve" data-p="curve" aria-pressed="true">Smooth</button>
+    <button id="p-line" data-p="line" aria-pressed="false">Straight</button>
+    <button id="p-jump" data-p="jump" aria-pressed="false">Jump</button>
+  </div>
+  <label for="secs">Round <input id="secs" type="range" min="1" max="15" step="0.5" value="6"><output id="secs-now" for="secs">6 s</output></label>
+  <button id="wipe">Clear</button>
+  <button id="copy">Copy code</button>
+</div>
+<div class="bar">
+  <div class="seg tints" role="group" aria-label="Colouring">
+    <span><button id="m-mono" data-m="mono" aria-pressed="true">Mono</button><input type="color" id="c-mono" data-c="mono" aria-label="Mono colour" title="Colour of the dots"></span>
+    <button id="m-photo" data-m="photo" aria-pressed="false">Photo</button>
+    <span><button id="m-depth" data-m="depth" aria-pressed="false">Depth</button><input type="color" id="c-near" data-c="near" aria-label="Depth colour, near" title="Closest dots"><input type="color" id="c-far" data-c="far" aria-label="Depth colour, far" title="Furthest dots"></span>
+    <button id="plain" aria-label="Reset colours" title="Reset colours" disabled><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 9a5.8 5.8 0 1 0 1.9-4.3L3 6.6M3 2.8v3.8h3.8"/></svg></button>
+  </div>
+  <button id="more" aria-pressed="false" aria-controls="moves">Animations</button>
+  <button id="mouse" aria-pressed="false">Follow mouse</button>
+  <button id="route" aria-pressed="false">Eye path</button>
+  <button id="idle" aria-pressed="true">Natural moves</button>
+  <button id="sway" aria-pressed="true">Sway</button>
+</div>
+<script src="face.js"></script>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const view = Mascaron.mount($('stage'), {{OPTIONS}});
+  if (view) {
+    $('n').textContent = Object.values(Mascaron.faces)[0].count.toLocaleString('en') + ' dots';
+    const choose = (attr, act) => document.querySelectorAll(`[data-${attr}]`).forEach(b => b.addEventListener('click', () => {
+      document.querySelectorAll(`[data-${attr}]`).forEach(x => x.setAttribute('aria-pressed', x === b));
+      act(b.dataset[attr]);
+    }));
+    choose('m', mode => { view.set({ mode }); $('stage').classList.toggle('photo', mode === 'photo'); });
+    // colours of the dots: picking one also shows the mode that it belongs to
+    const tints = [...document.querySelectorAll('[data-c]')], hex = c => '#' + c.map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join('');
+    const swatches = () => tints.forEach(i => { i.value = hex(view.options[i.dataset.c]); });
+    swatches();
+    const first = tints.map(i => i.value);
+    const changed = () => { $('plain').disabled = tints.every((i, k) => i.value === first[k]); };
+    tints.forEach(i => {
+      i.addEventListener('click', () => $(i.dataset.c === 'mono' ? 'm-mono' : 'm-depth').click());
+      i.addEventListener('input', () => { view.set({ [i.dataset.c]: i.value }); changed(); });
+    });
+    $('plain').addEventListener('click', () => { tints.forEach((i, k) => { i.value = first[k]; view.set({ [i.dataset.c]: first[k] }); }); changed(); });
+    choose('x', name => { $('talk').hidden = name !== 'talk'; release(); note(''); view.viseme(null); if (name === 'auto' || name === 'talk') view.demo(name); else view.express(name); });
+    // talking panel
+    const note = text => { $('note').textContent = text; };
+    const release = () => document.querySelectorAll('[data-v]').forEach(x => x.setAttribute('aria-pressed', false));
+    $('shapes').append(...Mascaron.visemes.map(v => {
+      const b = document.createElement('button');
+      b.id = 'v-' + v.id; b.dataset.v = v.id; b.textContent = v.id + '  ' + v.ipa; b.setAttribute('aria-pressed', false);
+      b.addEventListener('click', () => { release(); b.setAttribute('aria-pressed', true); note('Holding shape ' + v.id); view.viseme(v.id); });
+      return b;
+    }));
+    $('line').addEventListener('submit', e => {
+      e.preventDefault(); release();
+      const text = $('words').value.trim(), lang = $('lang').value;
+      if (!text) return;
+      try {
+        const ipa = lang === 'ipa' ? text : Mascaron.ipa(text, lang);
+        note(ipa); view.mime(ipa, { lang: 'ipa' });
+      } catch (err) { note(err.message.replace('pass phonetic text with the language "ipa"', 'choose IPA and enter the sounds')); }
+    });
+    // other languages: .lang files from the languages folder
+    $('learn').addEventListener('click', () => $('files').click());
+    $('files').addEventListener('change', async e => {
+      const list = $('lang');
+      try {
+        for (const file of [...e.target.files]) {
+          const code = await Mascaron.learn(await file.arrayBuffer()), { own } = Mascaron.languages.find(l => l.code === code);
+          if (![...list.options].some(o => o.value === code)) list.add(new Option(own, code), list.options.length - 1);
+          list.value = code;
+        }
+        note('');
+      } catch (err) { note(err.message); }
+      e.target.value = '';
+    });
+    $('blink').addEventListener('click', () => view.blink());
+    $('wink').addEventListener('click', () => view.wink());
+    const toggle = id => $(id).addEventListener('click', e => {
+      const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
+      e.currentTarget.setAttribute('aria-pressed', on);
+      view.set({ [id]: on });
+    });
+    toggle('sway'); toggle('idle');
+    view.canvas.addEventListener('pointerdown', () => { $('sway').setAttribute('aria-pressed', 'false'); view.set({ sway: false }); });
+
+    // dot animations
+    const named = { blackhole: 'Black hole', snowglobe: 'Snow globe' }, title = n => named[n] || n[0].toUpperCase() + n.slice(1);
+    const button = name => {
+      const b = document.createElement('button');
+      b.id = 'a-' + name; b.dataset.a = name; b.textContent = title(name);
+      b.addEventListener('click', () => {
+        document.querySelectorAll('.runs').forEach(x => x.classList.remove('runs'));
+        const mine = b.run = {}; b.classList.add('runs');
+        view.animate(name).then(() => { if (b.run === mine) b.classList.remove('runs'); });
+      });
+      return b;
+    };
+    for (const g of ['enter', 'exit', 'fun']) {
+      const row = document.createElement('div'), label = document.createElement('span');
+      row.className = 'faces'; label.textContent = title(g); row.append(label, ...Mascaron.animations[g].map(button)); $('moves').append(row);
+    }
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { const p = document.createElement('p'); p.textContent = 'Your system asks for less motion, so Enter and Exit are short fades and Fun is off.'; $('moves').append(p); }
+    $('more').addEventListener('click', e => {
+      const on = $('moves').hidden;
+      $('moves').hidden = !on; e.currentTarget.setAttribute('aria-pressed', on); document.body.classList.toggle('moves', on);
+    });
+    // anything else that needs the face brings it back
+    document.addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.dataset.a && (b.id !== 'more' || !$('moves').hidden) && view.gone) view.enter('gather', { duration: 1.2 }); }, true);
+
+    // eyes: follow the mouse, or a path you draw
+    if (matchMedia('(hover: none)').matches) $('mouse').textContent = 'Follow finger';
+    const press = (id, on) => $(id).setAttribute('aria-pressed', on);
+    const still = () => { press('sway', false); view.set({ sway: false }); view.rotate(0, 0, true); };   // face the front, so the eyes have the stage
+    const eyes = mode => {
+      press('mouse', mode === 'mouse'); press('route', mode === 'route');
+      document.body.classList.toggle('route', mode === 'route');
+      $('draw').toggleAttribute('hidden', mode !== 'route'); $('track').hidden = mode !== 'route';
+      if (mode) still();
+      if (mode === 'mouse') view.follow('pointer'); else if (mode === 'route') { tip(); run(); show(); } else view.follow(null);
+    };
+    $('mouse').addEventListener('click', e => eyes(e.currentTarget.getAttribute('aria-pressed') === 'true' ? null : 'mouse'));
+    $('route').addEventListener('click', e => eyes(e.currentTarget.getAttribute('aria-pressed') === 'true' ? null : 'route'));
+
+    let points = [[0, 0.1], [0.45, 0.75], [0.8, 0.1], [0.45, -0.55], [0, 0.1], [-0.45, 0.75], [-0.8, 0.1], [-0.45, -0.55]], made = 'example', how = 'curve';
+    const tip = text => { $('tip').textContent = text || 'Click the picture to add points, or drag to draw. This figure eight is an example.'; };
+    const settings = () => ({ duration: +$('secs').value, move: how });
+    const run = () => { $('secs-now').textContent = $('secs').value + ' s'; if (points.length) view.follow(points, settings()); else view.follow(null); sketch(); };
+    const px = p => { const b = $('draw').getBoundingClientRect(); return [(p[0] + 1) / 2 * b.width, (1 - p[1]) / 2 * b.height]; };
+    const sketch = () => {
+      const svg = n => document.createElementNS('http://www.w3.org/2000/svg', n), line = points.length > 1 && how !== 'jump' ? Mascaron.path(points, settings()) : null;
+      const at = line ? Array.from({ length: 161 }, (_, i) => px(line.at(Math.min(i / 160, 0.99999) * line.length))) : [];
+      $('trace').setAttribute('d', at.map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(''));
+      $('dots').replaceChildren(...(made === 'drawn' ? [] : points.map(p => { const c = svg('circle'), q = px(p); c.setAttribute('cx', q[0]); c.setAttribute('cy', q[1]); c.setAttribute('r', 5); return c; })));
+    };
+    const show = () => {
+      if ($('draw').hasAttribute('hidden')) return;
+      const p = view.target && px(view.target);
+      $('now').style.visibility = p ? 'visible' : 'hidden';
+      if (p) { $('now').setAttribute('cx', p[0]); $('now').setAttribute('cy', p[1]); }
+      requestAnimationFrame(show);
+    };
+    let stroke = null;
+    const here = e => { const b = $('draw').getBoundingClientRect(); return [+((e.clientX - b.left) / b.width * 2 - 1).toFixed(2), +(1 - (e.clientY - b.top) / b.height * 2).toFixed(2)]; };
+    const gap = (a, b) => { const p = px(a), q = px(b); return Math.hypot(p[0] - q[0], p[1] - q[1]); };
+    $('draw').addEventListener('pointerdown', e => { stroke = [here(e)]; $('draw').setPointerCapture(e.pointerId); });
+    $('draw').addEventListener('pointermove', e => {
+      if (!stroke) return;
+      const p = here(e);
+      if (gap(p, stroke[stroke.length - 1]) < (stroke.length > 1 ? 16 : 8)) return;
+      stroke.push(p); points = stroke.slice(); made = 'drawn'; sketch();
+    });
+    $('draw').addEventListener('pointerup', () => {
+      if (!stroke) return;
+      if (stroke.length < 3) { points = made === 'clicked' ? points.concat([stroke[0]]) : [stroke[0]]; made = 'clicked'; tip(points.length === 1 ? 'The eyes rest on this point. Click again to add more.' : points.length + ' points. Click to add more.'); }
+      else tip('Drawn. Drag again for a new path.');
+      stroke = null; run();
+    });
+    $('draw').addEventListener('pointercancel', () => { stroke = null; run(); });
+    document.querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => {
+      document.querySelectorAll('[data-p]').forEach(x => x.setAttribute('aria-pressed', x === b)); how = b.dataset.p; run();
+    }));
+    $('secs').addEventListener('input', () => { if ($('track').hidden) $('secs-now').textContent = $('secs').value + ' s'; else run(); });
+    $('wipe').addEventListener('click', () => { points = []; made = 'clicked'; tip('Click the picture to add points, or drag to draw.'); run(); });
+    $('copy').addEventListener('click', async () => {
+      const s = settings(), code = points.length === 1 ? `face.follow([${points[0].join(', ')}]);` : `face.follow([${points.map(p => `[${p.join(', ')}]`).join(', ')}], { duration: ${s.duration}, move: '${s.move}' });`;
+      if (!points.length) return tip('There is no path to copy yet.');
+      try { await navigator.clipboard.writeText(code); tip('Copied. Paste it into your page.'); } catch { tip(code); }
+    });
+    new ResizeObserver(() => { if (!$('track').hidden) sketch(); }).observe($('stage'));
+  }
+}
+</script>
+</body>
+</html>

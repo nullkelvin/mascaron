@@ -1,0 +1,13 @@
+[package]
+name = "mascaron"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.75"
+description = "A living face made of dots for egui, iced, Slint or any pixel buffer"
+license = "Apache-2.0"
+readme = "readme.md"
+repository = "https://github.com/nullkelvin/mascaron"
+homepage = "https://mascaron.dev"
+keywords = ["face", "avatar", "lip-sync", "agent", "gui"]
+categories = ["graphics", "gui", "multimedia"]
+include = ["src/**/*.rs", "readme.md", "LICENSE"]
