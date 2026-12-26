@@ -163,7 +163,7 @@ h3{font-size:18px}
 .steps p{font-size:16px}
 .duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:32px 40px;margin-top:28px;align-items:start}
 .duo p+p{margin-top:12px}
-.chat{border:1px solid var(--line);border-radius:10px;padding:0 20px 20px}
+.chat{position:relative;border:1px solid var(--line);border-radius:10px;padding:0 20px 20px}
 #bot{height:320px;position:relative}
 #bot canvas{touch-action:pan-y!important}
 .chat #state{text-align:center;color:var(--skin);margin:0 0 14px}
@@ -172,6 +172,11 @@ h3{font-size:18px}
 #said .you{justify-self:end;background:#1a3235}
 .asks{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .chat .small{font-size:14px;margin-top:12px}
+.chat .small span{display:block}
+#loud{position:absolute;z-index:1;right:12px;top:12px;width:44px;height:44px;padding:0;display:grid;place-items:center;background:var(--bg);color:var(--soft)}
+#loud:hover{background:#1a3235}
+#loud[aria-pressed=true]{color:var(--skin)}
+#loud[aria-pressed=true] .off,#loud[aria-pressed=false] .on{display:none}
 .use{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px 24px;margin-top:28px}
 .wide{grid-column:1/-1}
 .cap{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
@@ -298,6 +303,7 @@ footer a{display:inline-flex;align-items:center;min-height:44px}
   <div class="duo">
     <div class="chat">
       <div id="bot"></div>
+      <button type="button" id="loud" aria-pressed="true" aria-label="Voice" title="Voice on or off"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path class="on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.2a8.2 8.2 0 0 1 0 11.6"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
       <p id="state" role="status">Listening</p>
       <div id="said"><p class="you">Is the report done?</p><p class="she">Yes, it is done. I put it in your folder.</p></div>
       <div class="asks" role="group" aria-label="Ask her">
@@ -305,7 +311,7 @@ footer a{display:inline-flex;align-items:center;min-height:44px}
         <button type="button" data-q="1">Can you open this file?</button>
         <button type="button" data-q="2">Who are you?</button>
       </div>
-      <p class="small">These answers are written in advance. Your agent brings its own.</p>
+      <p class="small">These answers are written in advance. Your agent brings its own. <span>The voice is recorded with Kokoro. Bring your own speech synthesizer.</span></p>
     </div>
     <div>
       <div class="cap"><h3>A few lines around your agent</h3><button type="button">Copy</button></div>
@@ -466,7 +472,19 @@ const player = new Player(await read(face.masc));</code></pre>
   };
   $('langs').replaceChildren(part(0, half), part(half));
   $('all').addEventListener('click', () => $('langs').classList.add('open'));
-  let view = null, resting = false;
+  let view = null, resting = false, quiet = () => {};   // quiet: stops the voice of the face at the top
+  // A recording made with Kokoro, with the lips in step. How long each sound takes comes from Kokoro too, in steps of 1/40 second:
+  // first the silence before, then one number for each sign of the phonetic text
+  const recorded = (face, audio, signs, steps) => {
+    const sounds = [];
+    let at = steps[0], mark = '', from = 0;
+    [...signs].forEach((c, i) => {
+      if (!mark) from = at;
+      at += steps[i + 1];
+      if (/[ˈˌ]/.test(c)) mark = c; else { sounds.push([mark + c, from / 40]); mark = ''; }   // a stress goes with the vowel after it
+    });
+    return face.speak(sounds, { audio });
+  };
   try { view = self.Mascaron && Mascaron.mount($('face'), { mode: 'mono' }); } catch { view = null; }
   if (!view) {   // no 3D in this browser, or the file didn't load: show a picture instead
     $('demo').classList.add('off'); $('n').textContent = 'A picture, because this browser can\u2019t draw her in 3D';
@@ -523,8 +541,7 @@ const player = new Player(await read(face.masc));</code></pre>
       return { voice, pitch: is(voice) === kind || (!is(voice) && kind === 'female') ? 1 : kind === 'male' ? 0.6 : 1.5 };
     };
     let voice = '';   // what the list of voices is set to
-    // Two recordings made with Kokoro. How long each sound takes comes from Kokoro too, in steps of 1/40 second: first the
-    // silence before, then one number for each sign of the text
+    // Two recordings of one sentence
     const KOKORO = {
       text: 'Hello! I am a face made of thousands of dots.',
       signs: 'həlˈO! ˌI ɐm ɐ fˈAs mˌAd ʌv θˈWzᵊndz ʌv dˈɑts.',
@@ -533,18 +550,13 @@ const player = new Player(await read(face.masc));</code></pre>
     };
     let tape = null;   // the recording that plays
     const play = kind => {
-      const steps = KOKORO[kind], sounds = [], audio = tape = new Audio(`voice/kokoro-${kind}.mp3`);
-      let at = steps[0], mark = '', from = 0;
-      [...KOKORO.signs].forEach((c, i) => {
-        if (!mark) from = at;
-        at += steps[i + 1];
-        if (/[ˈˌ]/.test(c)) mark = c; else { sounds.push([mark + c, from / 40]); mark = ''; }   // a stress goes with the vowel after it
-      });
+      const audio = tape = new Audio(`voice/kokoro-${kind}.mp3`);
       const over = () => { if (tape === audio) tape = null; };
-      view.speak(sounds, { audio }).then(over, () => { if (tape !== audio) return; over(); note('The recording didn\u2019t load, so the lips move without a sound.'); view.mime(KOKORO.text, { lang: 'en' }); });
+      recorded(view, audio, KOKORO.signs, KOKORO[kind]).then(over, () => { if (tape !== audio) return; over(); note('The recording didn\u2019t load, so the lips move without a sound.'); view.mime(KOKORO.text, { lang: 'en' }); });
     };
     let spoken = null, pace = 1;   // pace: how fast this voice goes, next to the times below
     const hush = () => { if (tape) { tape.pause(); tape = null; view.stop(); } if (spoken) { spoken.over = true; spoken = null; synth.cancel(); } };
+    quiet = hush;
     // The browser says when a word begins, if at all, but not how long it takes. So every word gets a likely time,
     // and the lips run through these at the pace of the voice so far, and wait or jump at each word that it reports.
     const aloud = (text, ipa, { voice: v, pitch }) => {
@@ -614,7 +626,7 @@ const player = new Player(await read(face.masc));</code></pre>
     if (synth) synth.getVoices();   // some browsers only start to look for voices when asked
 
     const say = () => {
-      release(); hush();
+      release(); hush(); silence();
       const text = $('words').value.trim(), lang = $('lang').value;
       if (!text) return;
       back();
@@ -780,28 +792,39 @@ const player = new Player(await read(face.masc));</code></pre>
 
   // the chat: the same face, played by a stand-in for an agent
   const TALKS = [
-    ['Is the report done?', 'Yes, it is done. I put it in your folder.', 'smile'],
-    ['Can you open this file?', 'I could not open that file. Could you send it again?', 'confused'],
-    ['Who are you?', 'I am the face of an AI agent. It finds the words, and I say them.', 'neutral']
+    ['Is the report done?', 'Yes, it is done. I put it in your folder.', 'smile', 'report', 'jˈɛs, ɪt ɪz dˈʌn. ˌI pˌʊt ɪt ɪn jʊɹ fˈOldəɹ.',
+      [3, 2, 3, 3, 3, 1, 2, 1, 1, 2, 2, 2, 2, 2, 3, 3, 9, 4, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 3, 2, 2, 3, 2, 2, 3, 13, 7]],
+    ['Can you open this file?', 'I could not open that file. Could you send it again?', 'confused', 'file', 'ˌI kʊd nˌɑt ˈOpᵊn ðˈæt fˈIl. kˌʊd ju sˈɛnd ɪt əɡˈɛn?',
+      [1, 2, 2, 2, 1, 1, 1, 2, 1, 3, 2, 1, 2, 2, 3, 2, 2, 1, 1, 1, 3, 2, 2, 2, 2, 5, 4, 10, 4, 2, 1, 1, 1, 1, 2, 1, 2, 3, 2, 2, 1, 1, 1, 1, 1, 1, 1, 2, 2, 4, 3, 14, 7]],
+    ['Who are you?', 'I am the face of an AI agent. It finds the words, and I say them.', 'neutral', 'who', 'ˌI ɐm ðə fˈAs ʌv ɐn ˈAˌI ˈAʤᵊnt. ˌɪt fˈIndz ðə wˈɜɹdz, ænd ˌI sˈA ðˌɛm.',
+      [1, 3, 2, 2, 2, 1, 1, 1, 1, 3, 2, 3, 3, 2, 1, 1, 1, 1, 1, 2, 3, 3, 3, 5, 3, 2, 3, 3, 3, 2, 3, 12, 3, 2, 2, 1, 1, 2, 2, 3, 2, 1, 1, 1, 1, 1, 1, 2, 1, 2, 4, 4, 3, 2, 1, 2, 1, 1, 1, 1, 2, 2, 3, 2, 3, 2, 2, 1, 2, 3, 14, 6]]
   ];
   let bot = null, turn = 0, rests = false;
+  const reader = new Audio(), loud = () => $('loud').getAttribute('aria-pressed') === 'true';
+  reader.preload = 'none';
+  const silence = () => { if (!reader.paused) { reader.pause(); bot.stop(); } };
   const wait = ms => new Promise(go => setTimeout(go, ms));
   const line = (who, text) => { const p = document.createElement('p'); p.className = who; p.textContent = text; $('said').append(p); };
   const ask = async i => {
-    const [question, answer, mood] = TALKS[i], mine = ++turn;
+    const [question, answer, mood, file, signs, steps] = TALKS[i], mine = ++turn, voiced = loud();
+    quiet(); silence();
+    if (voiced) { reader.src = `voice/agent-${file}.mp3`; reader.load(); }   // in the click itself, or Safari won't play it after the pause
     $('said').replaceChildren(); line('you', question);
     $('state').textContent = 'Thinking'; bot.stop(); bot.express('thinking');
-    await wait(2200); if (mine !== turn) return;
+    await wait(2200); while (rests && mine === turn) await wait(200);   // out of sight, she waits
+    if (mine !== turn) return;
     line('she', answer); $('state').textContent = 'Talking'; bot.express(mood);
-    await bot.mime(answer, { lang: 'en' }); if (mine !== turn) return;
+    const silent = () => (mine === turn ? bot.mime(answer, { lang: 'en' }) : null);
+    await (voiced ? recorded(bot, reader, signs, steps).catch(silent) : silent()); if (mine !== turn) return;
     await wait(900); if (mine !== turn) return;
     $('state').textContent = 'Listening'; bot.express('neutral');
   };
+  $('loud').addEventListener('click', () => { const on = !loud(); $('loud').setAttribute('aria-pressed', on); reader.muted = !on; });   // her lips go on
   document.querySelectorAll('[data-q]').forEach(b => b.addEventListener('click', () => { if (bot) ask(+b.dataset.q); }));
   if (view) {
     const near = new IntersectionObserver(([e]) => {
       if (e.isIntersecting && !bot) bot = Mascaron.mount($('bot'), { mode: 'photo', sway: false });
-      else if (bot && e.isIntersecting === rests) { rests = !rests; if (rests) bot.pause(); else bot.resume(); }
+      else if (bot && e.isIntersecting === rests) { rests = !rests; if (rests) { silence(); bot.pause(); } else bot.resume(); }
     }, { rootMargin: '80px 0px' });
     near.observe($('bot'));
   } else document.querySelector('.chat').hidden = true;
