@@ -40,22 +40,23 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system
 #tabs button:hover{background:none;color:var(--ink)}
 #tabs [aria-selected=true]{color:var(--ink)}
 #tabs [aria-selected=true]::after{content:"";position:absolute;inset:auto 0 -1px;height:2px;background:var(--skin)}
-#panel{--b:36px;height:172px;padding:14px 24px 16px}
+#panel{--b:36px;height:194px;padding:14px 24px 16px}
 .pane{height:100%;max-width:1160px;margin:auto;overflow-y:auto}
 .pane[hidden]{display:none}
 .pane button,.pane input,.pane select{min-height:var(--b);font-size:15px}
 .chips{display:flex;flex-wrap:wrap;gap:8px 6px;justify-content:center;align-content:start}
 .chips button{flex:none;padding:0 12px;white-space:nowrap}
 .pane p{margin:12px 0 0;text-align:center;color:var(--soft);font-size:14px}
-#line{display:flex;gap:8px;justify-content:center;margin:0 0 16px}
+#line{display:flex;gap:8px;justify-content:center;margin:0 0 8px}
 #words{flex:0 1 460px}
 #lang{flex:0 1 230px}
 #shapes button{font-weight:400;padding:0 11px}
-#voice{flex:none;display:flex;gap:8px;align-items:center;padding:0 12px;background:none;color:var(--ink)}
-#voice:hover{background:#1a3235}
-#voice::before{content:"";width:16px;height:16px;border:1.5px solid var(--soft);border-radius:4px}
-#voice[aria-pressed=true]::before{border-color:var(--skin);background:var(--skin) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%231d120a' stroke-width='2.5'%3E%3Cpath d='M3 8.5l3.3 3.3L13 5'/%3E%3C/svg%3E")}
-#voice:disabled{opacity:.5;background:none;cursor:default}
+#voices{flex:none}
+#voices button{padding:0 12px}
+#voices button+button{border-left:1px solid var(--line)}
+#voices button:disabled{color:var(--soft);background:none;opacity:.6;cursor:default}
+.pane #warn{display:flex;align-items:center;justify-content:center;width:max-content;max-width:100%;height:28px;margin:0 auto 8px;padding:0 12px;border:1px solid transparent;border-radius:8px;line-height:1.3}
+.pane #warn.on{background:#e9a87726;border-color:var(--skin);color:#ffd9bd}
 #say{flex:none;background:var(--skin);border-color:var(--skin);color:#1d120a}
 #say:hover{background:#f3bd92}
 .row{display:flex;gap:6px;align-items:center}
@@ -64,7 +65,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system
 #p-moves>div{width:max-content;max-width:100%;margin:auto}
 .row button.runs{border-color:var(--skin);color:var(--skin)}
 #caption{position:absolute;z-index:2;left:50%;bottom:8px;transform:translateX(-50%);width:max-content;max-width:min(620px,calc(100% - 32px));text-align:center;color:var(--soft);font-size:15px;pointer-events:none;border-radius:6px;background:#0f2224d9}
-#aside{font-size:14px;margin-top:2px}
+#aside{font-size:14px}
 #note{overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 input,select{font:16px/1 Figtree,system-ui,sans-serif;color:var(--ink);background:#0b1a1c;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 12px}
 input:focus-visible,select:focus-visible{outline:2px solid var(--skin);outline-offset:1px}
@@ -78,19 +79,20 @@ input:focus-visible,select:focus-visible{outline:2px solid var(--skin);outline-o
 #secs{accent-color:var(--skin);width:120px;padding:0;border:0;background:none}
 #secs-now{min-width:2.6em}
 #p-colour .tints{width:max-content;margin:auto}
-@media(max-width:999px){#panel{height:206px}#caption:has(:not(:empty,[hidden]))+.n{display:none}}
-@media(pointer:coarse){#panel{--b:44px;height:224px}}
+@media(max-width:999px){#panel{height:236px}#caption:has(:not(:empty))+.n{display:none}}
+@media(pointer:coarse){#panel{--b:44px;height:250px}}
 /* narrow: the buttons run sideways in rows, two screens at most */
 @media(max-width:700px){
   #tabs{gap:0;padding:0;justify-content:space-evenly}#tabs button{padding:0 7px;font-size:14px}
-  #panel{height:224px;padding:12px 0}
+  #demo{grid-template-rows:auto minmax(270px,1fr) auto auto}
+  #panel{height:268px;padding:12px 0}
   .pane{padding:0 16px}
   .chips.long{display:grid;grid-auto-flow:column;grid-template-rows:repeat(4,var(--b));grid-auto-columns:max-content;justify-content:start;gap:6px}
   #shapes.long{grid-template-rows:repeat(2,var(--b))}
   .side{overflow-x:auto;overflow-y:hidden;margin:0 -16px;padding:0 16px;-webkit-mask:linear-gradient(90deg,#0000,#000 16px calc(100% - 32px),#0000);mask:linear-gradient(90deg,#0000,#000 16px calc(100% - 32px),#0000)}
   #line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;margin-bottom:6px}
   #aside{font-size:13px;margin:0}
-  #line{grid-template-columns:minmax(0,1fr) auto auto}#words{grid-column:1/3}#lang{grid-row:2}#voice{grid-row:2;grid-column:2/4}#say{grid-row:1;grid-column:3}
+  #line{grid-template-columns:minmax(0,1fr) auto auto}#words{grid-column:1/3}#lang{grid-row:2}#voices{grid-row:2;grid-column:2/4}#voices button{padding:0 10px;font-size:14px}.pane #warn{height:38px;margin-bottom:6px;font-size:13px}#say{grid-row:1;grid-column:3}
   #p-moves>div{margin:0 -16px;width:auto;max-width:none}
   .row{width:max-content}.row span{position:sticky;left:-16px;z-index:1;width:62px;margin-left:-16px;padding-left:16px;align-self:stretch;display:flex;align-items:center;background:var(--bg)}.row+.row{margin-top:6px}
   #p-eyes .chips{display:grid;grid-template-columns:repeat(2,minmax(0,170px));gap:6px}
@@ -205,7 +207,7 @@ footer a{display:inline-flex;align-items:center;min-height:44px}
     <p>Give your AI agent a natural human face, or use it for anything else. It looks around, thinks, laughs and moves its lips in 42 languages. Program it in JavaScript, Swift, Kotlin, Java, C#, Dart, Rust, Python or C++.</p>
     <a class="go" href="#agent">Meet her as an agent</a></div>
 </header>
-<div id="stage" class="mono"><div id="face"></div><svg id="draw" hidden aria-label="Click to add points, or drag to draw a path for the eyes"><path id="trace"/><g id="dots"></g><circle id="now" r="7"/></svg><div id="caption"><p id="note" role="status"></p><p id="aside" hidden>Your browser’s voice. For a better one, add Kokoro or similar.</p></div><span class="n" id="n" role="status">Loading the dots</span></div>
+<div id="stage" class="mono"><div id="face"></div><svg id="draw" hidden aria-label="Click to add points, or drag to draw a path for the eyes"><path id="trace"/><g id="dots"></g><circle id="now" r="7"/></svg><div id="caption"><p id="note" role="status"></p><p id="aside" role="status"></p></div><span class="n" id="n" role="status">Loading the dots</span></div>
 <div id="tabs" role="tablist" aria-label="What to try">
   <button type="button" role="tab" id="t-faces" data-t="faces" aria-controls="p-faces" aria-selected="true" tabindex="0">Expression</button>
   <button type="button" role="tab" id="t-talk" data-t="talk" aria-controls="p-talk" aria-selected="false" tabindex="-1">Talk</button>
@@ -249,9 +251,14 @@ footer a{display:inline-flex;align-items:center;min-height:44px}
       <select id="lang" aria-label="Language">
         <option value="en">English</option><option value="ipa">IPA (any language)</option>
       </select>
-      <button type="button" id="voice" aria-pressed="false">English voice</button>
+      <div class="seg" id="voices" role="group" aria-label="English voice">
+        <button type="button" data-w="" aria-pressed="true">No voice</button>
+        <button type="button" data-w="female" aria-pressed="false">Female</button>
+        <button type="button" data-w="male" aria-pressed="false">Male</button>
+      </div>
       <button id="say">Say it</button>
     </form>
+    <p id="warn">Robotic English voice from your browser, not part of Mascaron. For a natural one, add Kokoro or similar.</p>
     <div class="side"><div class="chips long" id="shapes" role="group" aria-label="Mouth shapes"></div></div>
   </div>
   <div class="pane" id="p-moves" role="tabpanel" aria-labelledby="t-moves" hidden>
@@ -487,7 +494,7 @@ const player = new Player(await read(face.masc));</code></pre>
     $('plain').addEventListener('click', () => { tints.forEach((i, k) => { i.value = first[k]; view.set({ [i.dataset.c]: first[k] }); }); changed(); });
     choose('x', name => { release(); if (name === 'auto') hush(); note(''); view.viseme(null); if (name === 'auto') view.demo(name); else view.express(name); });
     // talking panel
-    const note = text => { $('note').textContent = text; };
+    const note = text => { $('note').textContent = text; $('aside').textContent = ''; };
     const release = () => document.querySelectorAll('[data-v]').forEach(x => x.setAttribute('aria-pressed', false));
     $('shapes').append(...Mascaron.visemes.map(v => {
       const b = document.createElement('button');
@@ -500,15 +507,29 @@ const player = new Player(await read(face.masc));</code></pre>
     }));
     // The browser's own voice, for English. Only voices that the browser says run on this device: the others send the text away
     const synth = self.speechSynthesis;
-    const english = () => {
-      const all = synth ? synth.getVoices().filter(v => v.localService && /^en/i.test(v.lang)) : [];
-      return all.find(v => /samantha|zira|female/i.test(v.name)) || all.find(v => v.default) || all.find(v => /^en.us/i.test(v.lang)) || all[0];
+    // Browsers don't say who is a woman or a man, so that goes by the names of the voices that systems come with.
+    // The names and how good they are: https://github.com/readium/speech
+    const NAMES = {
+      female: /\b(female\d*|ava|zoe|allison|nicky|samantha|joelle|kate|stephanie|serena|martha|matilda|karen|catherine|tara|isha|sangeeta|veena|moira|tessa|fiona|emma|jenny|aria|michelle|sonia|libby|natasha|clara|zira|hazel|susan|linda|heera)\b|-x-(tpc|iob|iog|tpf|sfg|gba|gbc|gbg|aua|auc|ena|enc)-|us english [12578]\b|uk english [2467]\b|australian english [13]\b/i,
+      male: /\b(male\d*|evan|nathan|tom|alex|aaron|jamie|oliver|daniel|arthur|lee|gordon|aman|rishi|andrew|brian|guy|eric|steffan|christopher|roger|ryan|thomas|william|liam|david|mark|george|richard|ravi|sean)\b|-x-(iom|iol|tpd|rjs|gbb|gbd|aub|aud|end|ene)-|us english [346]\b|uk english [135]\b|australian english [245]\b/i
     };
+    const JOKES = /^(albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|eddy|flo|grandma|grandpa|jacques|reed|rocko|sandy|shelley|fred|junior|kathy|ralph)\b/i;
+    const grade = v => (/premium/i.test(v.name) ? 40 : /enhanced|natural|-x-|^alex\b/i.test(v.name) ? 30 : /espeak/i.test(v.name) ? 0 : /compact|^(nicky|aaron|martha|arthur|catherine|gordon)\b/i.test(v.name + ' ' + v.voiceURI) ? 10 : 20)
+      + (/^en.us/i.test(v.lang) ? 4 : /^en.gb/i.test(v.lang) ? 2 : 0) + (v.default ? 1 : 0);
+    // The best voice of that kind. If there is none: another one, and a pitch that brings it closer
+    const english = kind => {
+      const is = v => (NAMES.female.test(v.name) ? 'female' : NAMES.male.test(v.name) ? 'male' : '');
+      const all = synth ? synth.getVoices().filter(v => v.localService && /^en/i.test(v.lang) && !JOKES.test(v.name)).sort((a, b) => grade(b) - grade(a)) : [];
+      const voice = all.find(v => is(v) === kind) || all.find(v => !is(v)) || all[0];
+      if (!voice) return null;
+      return { voice, pitch: is(voice) === kind || (!is(voice) && kind === 'female') ? 1 : kind === 'male' ? 0.6 : 1.5 };
+    };
+    let kind = '';   // '', 'female' or 'male'
     let spoken = null, pace = 1;   // pace: how fast this voice goes, next to the times below
     const hush = () => { if (spoken) { spoken.over = true; spoken = null; synth.cancel(); } };
     // The browser says when a word begins, if at all, but not how long it takes. So every word gets a likely time,
     // and the lips run through these at the pace of the voice so far, and wait or jump at each word that it reports.
-    const aloud = (text, ipa, voice) => {
+    const aloud = (text, ipa, { voice, pitch }) => {
       const words = [];
       let end = 0;
       for (const m of text.matchAll(/\S+/g)) {
@@ -526,7 +547,8 @@ const player = new Player(await read(face.masc));</code></pre>
       const now = () => performance.now() / 1000;
       const silent = () => { if (mine !== spoken) return; hush(); note('The voice didn\u2019t start, so she says it without a sound.'); view.mime(ipa, { lang: 'ipa' }); };
       const late = setTimeout(silent, 4000);
-      u.voice = voice; u.lang = voice.lang;
+      u.voice = voice; u.lang = voice.lang; u.pitch = pitch;
+      $('aside').textContent = pitch === 1 ? '' : `No ${kind} English voice found here, so this one is ${pitch < 1 ? 'lowered' : 'raised'}.`;
       u.onstart = () => { clearTimeout(late); began = since = now(); };
       u.onboundary = e => {
         let n = words.length - 1; while (n && words[n].from > e.charIndex) n--;
@@ -544,13 +566,16 @@ const player = new Player(await read(face.masc));</code></pre>
         return Math.max(0.001, next ? Math.min(at, next.at - 0.05) : at);   // never into a word that hasn't begun
       } });
     };
-    const reading = () => { const on = $('voice').getAttribute('aria-pressed') === 'true', en = $('lang').value === 'en'; $('voice').disabled = !en; $('aside').hidden = !on || !en || $('p-talk').hidden; };
-    $('voice').addEventListener('click', () => {
-      const on = $('voice').getAttribute('aria-pressed') !== 'true';
-      if (on && !english()) { note('This browser has no English voice that runs on your device.'); return; }
-      $('voice').setAttribute('aria-pressed', on); reading();
-      if (on) say(); else hush();
-    });
+    const reading = () => {
+      const en = $('lang').value === 'en';
+      document.querySelectorAll('[data-w]').forEach(b => { b.disabled = !en; b.setAttribute('aria-pressed', b.dataset.w === kind); });
+      $('warn').classList.toggle('on', !!kind && en);
+    };
+    document.querySelectorAll('[data-w]').forEach(b => b.addEventListener('click', () => {
+      if (b.dataset.w && !english(b.dataset.w)) { note('This browser has no English voice that runs on your device.'); return; }
+      kind = b.dataset.w; reading();
+      if (kind) say(); else hush();
+    }));
     if (synth) synth.getVoices();   // some browsers only start to look for voices when asked
 
     const say = () => {
@@ -562,7 +587,7 @@ const player = new Player(await read(face.masc));</code></pre>
       try {
         const ipa = lang === 'ipa' ? text : Mascaron.ipa(text, lang);
         note(ipa);
-        const voice = lang === 'en' && $('voice').getAttribute('aria-pressed') === 'true' && english();
+        const voice = lang === 'en' && kind && english(kind);
         if (voice) aloud(text, ipa, voice); else view.mime(ipa, { lang: 'ipa' });
       } catch (err) { note(err.message.replace('pass phonetic text with the language "ipa"', 'choose IPA and enter the sounds')); }
     };
