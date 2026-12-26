@@ -1,0 +1,89 @@
+# Mascaron
+
+> Mascaron turns a portrait photo into an animated 3D face made of dots. A maker turns the photo into one small .masc file, and a player shows that file in an app or on a web page. The face looks around, shows 21 expressions and moves its lips to text or to a real voice in 42 languages. Players and makers come for JavaScript, Swift, Kotlin, Java, C#, Dart, Rust, Python and C++. Free and open source, Apache 2.0.
+
+This page is for AI agents that add a Mascaron face to a project. Everything runs on the user's device: there is no account, no API key and no server.
+
+## Steps
+
+1. Pick the player that fits the project's language and UI toolkit, and install it.
+2. Get a .masc file and ship it with the app, like an image.
+3. Load the file, show the face, and call its commands.
+
+## 1. Install the player
+
+- JavaScript, TypeScript, any web framework, Electron, Tauri: `npm install mascaron`
+- Swift, SwiftUI: the package `https://github.com/nullkelvin/mascaron`, from version 0.3.0
+- Kotlin, Jetpack Compose: `implementation("dev.mascaron:mascaron-compose:0.3.0")`. For Android views: `mascaron-android`
+- Java, Swing: `implementation("dev.mascaron:mascaron-swing:0.3.0")`. Without Swing: `mascaron`
+- C#, WPF: `dotnet add package Mascaron.Wpf`. Without WPF: `Mascaron`
+- Dart, Flutter: `flutter pub add mascaron`
+- Rust, egui: `cargo add mascaron mascaron-egui`. For iced: `mascaron-iced` instead of `mascaron-egui`
+- Python, Qt: `pip install "mascaron-player[qt]"`. Without Qt: `mascaron-player`. The package named `mascaron` is the maker, not the player
+- C++: copy the header https://raw.githubusercontent.com/nullkelvin/mascaron/0.3.0/players/cpp/mascaron.hpp. For Qt, copy https://raw.githubusercontent.com/nullkelvin/mascaron/0.3.0/players/cpp/mascaron_qt.hpp too
+
+## 2. Get a face
+
+- Ready-made face, to start with: https://raw.githubusercontent.com/nullkelvin/mascaron/main/faces/windswept.masc (binary, so download it with `curl -LO` or similar)
+- From the user's own photo: `uvx mascaron portrait.jpg` writes `portrait.masc`. It needs uv. With pip: `pip install mascaron`, then `mascaron portrait.jpg`
+- The photo should show one face from the front, with both eyes open and even light. A .masc file shows a recognisable person, so treat it with the same care as the photo.
+
+## 3. Show it, in JavaScript
+
+Serve the .masc file as a static file. In many projects that means putting it in `public/`.
+
+```html
+<canvas id="face" style="display: block; width: 400px; height: 400px; background: #0f2224"></canvas>
+```
+
+```js
+import { load, Player } from 'mascaron';
+
+const player = new Player(await load('/windswept.masc'), { mode: 'photo' });
+const detach = player.attach(document.querySelector('#face'));   // call detach() when the canvas goes away
+player.express('smile');
+player.mime('Hello!', 'en');
+```
+
+Around an AI agent:
+
+```js
+async function ask(question) {
+  player.express('thinking');
+  const answer = await agent.reply(question);   // the project's own agent
+  player.express('smile');
+  player.mime(answer, 'en');
+}
+```
+
+- Give the canvas a fixed size with CSS. The player sets its pixel size to match.
+- The background is transparent. Put a dark colour behind the face, because it shows through the brows and pupils.
+- For a large face, use `player.attach(canvas, { webgl: true })`.
+- With server-side rendering, load and attach the face only in the browser. In React, do it in an effect and return `detach` as its clean-up.
+- `mode` is `'mono'` (one colour), `'photo'` (the photo's colours) or `'depth'`.
+
+For every other language, read "Start" in the players' documentation below. The commands have the same names everywhere.
+
+## Commands
+
+- `express(name)`: neutral, smile, laugh, smirk, cheeky, shy, kiss, surprised, fear, sad, pain, angry, disgust, contempt, pout, thinking, confused, sceptical, bored, eyeroll, sleepy, yawn
+- `mime(text, language)`: moves the lips to a text. It makes no sound, and it returns at once: `speaking` is true until the line ends
+- `speak(sounds, { audio })`: moves the lips in step with a real voice. `sounds` is a list of `[mouth shape or phonetic text, seconds]` from the speech synthesizer, and `audio` an `<audio>` element, which it starts. If the voice gives no times, use `mime(text, language, { audio })`
+- `learn(file)`: adds a language to `mime`. English is built in. The others are files such as https://mascaron.dev/lang/ro.lang: download the ones you need and ship them with the app
+- `look(x, y)`: eyes only. `follow(x, y)`: eyes and head. Both from -1 to 1
+- `enter(name)`, `exit(name)`, `animate(name)`: dot animations such as gather, rain, shatter, dust, heart
+- `stop()`: ends the speech
+
+## Documentation
+
+- [Players](https://raw.githubusercontent.com/nullkelvin/mascaron/main/players/readme.md): install and start in every language, all commands and names, real voices
+- [JavaScript player](https://raw.githubusercontent.com/nullkelvin/mascaron/main/players/js/readme.md): the web component `<mascaron-face>` and use without a build step
+- [TypeScript types](https://raw.githubusercontent.com/nullkelvin/mascaron/main/players/js/mascaron.d.ts): the exact signatures
+- [Makers](https://raw.githubusercontent.com/nullkelvin/mascaron/main/maker/readme.md): make faces from users' photos inside an app, in every language
+- [Languages](https://raw.githubusercontent.com/nullkelvin/mascaron/main/languages/readme.md): the 42 languages, their codes and how good they are
+- [Readme](https://raw.githubusercontent.com/nullkelvin/mascaron/main/readme.md): which photos work, options, limits and licence
+
+## Optional
+
+- [One JavaScript file](https://raw.githubusercontent.com/nullkelvin/mascaron/main/docs/face-js.md): a face with its own player for pages without npm
+- [The .masc format](https://raw.githubusercontent.com/nullkelvin/mascaron/main/spec/masc-format.md)
