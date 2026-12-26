@@ -51,6 +51,11 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system
 #words{flex:0 1 460px}
 #lang{flex:0 1 230px}
 #shapes button{font-weight:400;padding:0 11px}
+#voice{flex:none;display:flex;gap:8px;align-items:center;padding:0 12px;background:none;color:var(--ink)}
+#voice:hover{background:#1a3235}
+#voice::before{content:"";width:16px;height:16px;border:1.5px solid var(--soft);border-radius:4px}
+#voice[aria-pressed=true]::before{border-color:var(--skin);background:var(--skin) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%231d120a' stroke-width='2.5'%3E%3Cpath d='M3 8.5l3.3 3.3L13 5'/%3E%3C/svg%3E")}
+#voice:disabled{opacity:.5;background:none;cursor:default}
 #say{flex:none;background:var(--skin);border-color:var(--skin);color:#1d120a}
 #say:hover{background:#f3bd92}
 .row{display:flex;gap:6px;align-items:center}
@@ -58,7 +63,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system
 .row span{flex:none;width:46px;color:var(--soft);font-size:14px}
 #p-moves>div{width:max-content;max-width:100%;margin:auto}
 .row button.runs{border-color:var(--skin);color:var(--skin)}
-#note{position:absolute;z-index:2;left:50%;bottom:8px;transform:translateX(-50%);width:max-content;max-width:min(560px,calc(100% - 32px));margin:0;text-align:center;color:var(--soft);font-size:15px;overflow-wrap:anywhere;pointer-events:none;border-radius:6px;background:#0f2224d9;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#caption{position:absolute;z-index:2;left:50%;bottom:8px;transform:translateX(-50%);width:max-content;max-width:min(620px,calc(100% - 32px));text-align:center;color:var(--soft);font-size:15px;pointer-events:none;border-radius:6px;background:#0f2224d9}
+#aside{font-size:14px;margin-top:2px}
+#note{overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 input,select{font:16px/1 Figtree,system-ui,sans-serif;color:var(--ink);background:#0b1a1c;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 12px}
 input:focus-visible,select:focus-visible{outline:2px solid var(--skin);outline-offset:1px}
 #draw{position:absolute;inset:0;width:100%;height:100%;z-index:1;cursor:crosshair;touch-action:none}
@@ -71,7 +78,7 @@ input:focus-visible,select:focus-visible{outline:2px solid var(--skin);outline-o
 #secs{accent-color:var(--skin);width:120px;padding:0;border:0;background:none}
 #secs-now{min-width:2.6em}
 #p-colour .tints{width:max-content;margin:auto}
-@media(max-width:999px){#panel{height:206px}#note:not(:empty)+.n{display:none}}
+@media(max-width:999px){#panel{height:206px}#caption:has(:not(:empty,[hidden]))+.n{display:none}}
 @media(pointer:coarse){#panel{--b:44px;height:224px}}
 /* narrow: the buttons run sideways in rows, two screens at most */
 @media(max-width:700px){
@@ -82,7 +89,8 @@ input:focus-visible,select:focus-visible{outline:2px solid var(--skin);outline-o
   #shapes.long{grid-template-rows:repeat(2,var(--b))}
   .side{overflow-x:auto;overflow-y:hidden;margin:0 -16px;padding:0 16px;-webkit-mask:linear-gradient(90deg,#0000,#000 16px calc(100% - 32px),#0000);mask:linear-gradient(90deg,#0000,#000 16px calc(100% - 32px),#0000)}
   #line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;margin-bottom:6px}
-  #lang{grid-column:1/-1;grid-row:2}
+  #aside{font-size:13px;margin:0}
+  #line{grid-template-columns:minmax(0,1fr) auto auto}#words{grid-column:1/3}#lang{grid-row:2}#voice{grid-row:2;grid-column:2/4}#say{grid-row:1;grid-column:3}
   #p-moves>div{margin:0 -16px;width:auto;max-width:none}
   .row{width:max-content}.row span{position:sticky;left:-16px;z-index:1;width:62px;margin-left:-16px;padding-left:16px;align-self:stretch;display:flex;align-items:center;background:var(--bg)}.row+.row{margin-top:6px}
   #p-eyes .chips{display:grid;grid-template-columns:repeat(2,minmax(0,170px));gap:6px}
@@ -197,7 +205,7 @@ footer a{display:inline-flex;align-items:center;min-height:44px}
     <p>Give your AI agent a natural human face, or use it for anything else. It looks around, thinks, laughs and moves its lips in 42 languages. Program it in JavaScript, Swift, Kotlin, Java, C#, Dart, Rust, Python or C++.</p>
     <a class="go" href="#agent">Meet her as an agent</a></div>
 </header>
-<div id="stage" class="mono"><div id="face"></div><svg id="draw" hidden aria-label="Click to add points, or drag to draw a path for the eyes"><path id="trace"/><g id="dots"></g><circle id="now" r="7"/></svg><p id="note" role="status"></p><span class="n" id="n" role="status">Loading the dots</span></div>
+<div id="stage" class="mono"><div id="face"></div><svg id="draw" hidden aria-label="Click to add points, or drag to draw a path for the eyes"><path id="trace"/><g id="dots"></g><circle id="now" r="7"/></svg><div id="caption"><p id="note" role="status"></p><p id="aside" hidden>Your browser’s voice. For a better one, add Kokoro or similar.</p></div><span class="n" id="n" role="status">Loading the dots</span></div>
 <div id="tabs" role="tablist" aria-label="What to try">
   <button type="button" role="tab" id="t-faces" data-t="faces" aria-controls="p-faces" aria-selected="true" tabindex="0">Expression</button>
   <button type="button" role="tab" id="t-talk" data-t="talk" aria-controls="p-talk" aria-selected="false" tabindex="-1">Talk</button>
@@ -241,6 +249,7 @@ footer a{display:inline-flex;align-items:center;min-height:44px}
       <select id="lang" aria-label="Language">
         <option value="en">English</option><option value="ipa">IPA (any language)</option>
       </select>
+      <button type="button" id="voice" aria-pressed="false">English voice</button>
       <button id="say">Say it</button>
     </form>
     <div class="side"><div class="chips long" id="shapes" role="group" aria-label="Mouth shapes"></div></div>
@@ -476,7 +485,7 @@ const player = new Player(await read(face.masc));</code></pre>
       i.addEventListener('input', () => { view.set({ [i.dataset.c]: i.value }); changed(); });
     });
     $('plain').addEventListener('click', () => { tints.forEach((i, k) => { i.value = first[k]; view.set({ [i.dataset.c]: first[k] }); }); changed(); });
-    choose('x', name => { release(); note(''); view.viseme(null); if (name === 'auto') view.demo(name); else view.express(name); });
+    choose('x', name => { release(); if (name === 'auto') hush(); note(''); view.viseme(null); if (name === 'auto') view.demo(name); else view.express(name); });
     // talking panel
     const note = text => { $('note').textContent = text; };
     const release = () => document.querySelectorAll('[data-v]').forEach(x => x.setAttribute('aria-pressed', false));
@@ -485,19 +494,76 @@ const player = new Player(await read(face.masc));</code></pre>
       b.id = 'v-' + v.id; b.dataset.v = v.id; b.textContent = v.id + '  ' + v.ipa; b.setAttribute('aria-pressed', false);
       b.addEventListener('click', () => {
         const on = b.getAttribute('aria-pressed') !== 'true';
-        release(); b.setAttribute('aria-pressed', on); note(on ? 'Holding shape ' + v.id : ''); view.viseme(on ? v.id : null);
+        release(); hush(); b.setAttribute('aria-pressed', on); note(on ? 'Holding shape ' + v.id : ''); view.viseme(on ? v.id : null);
       });
       return b;
     }));
+    // The browser's own voice, for English. Only voices that the browser says run on this device: the others send the text away
+    const synth = self.speechSynthesis;
+    const english = () => {
+      const all = synth ? synth.getVoices().filter(v => v.localService && /^en/i.test(v.lang)) : [];
+      return all.find(v => /samantha|zira|female/i.test(v.name)) || all.find(v => v.default) || all.find(v => /^en.us/i.test(v.lang)) || all[0];
+    };
+    let spoken = null, pace = 1;   // pace: how fast this voice goes, next to the times below
+    const hush = () => { if (spoken) { spoken.over = true; spoken = null; synth.cancel(); } };
+    // The browser says when a word begins, if at all, but not how long it takes. So every word gets a likely time,
+    // and the lips run through these at the pace of the voice so far, and wait or jump at each word that it reports.
+    const aloud = (text, ipa, voice) => {
+      const words = [];
+      let end = 0;
+      for (const m of text.matchAll(/\S+/g)) {
+        let sound = '';
+        try { sound = Mascaron.ipa(m[0], 'en'); } catch { /* a mark without a sound */ }
+        const letters = sound.match(/\p{L}/gu) || [];
+        if (!letters.length) continue;
+        const to = end + letters.reduce((t, l) => t + (/[aeiouæɑɒɔəɛɜɝɚɪʊʌ]/.test(l) ? 0.1 : 0.07), 0.02);
+        words.push({ sound, at: end, to, from: m.index });
+        end = to + (/[.!?…]\W*$/.test(m[0]) ? 0.45 : /[,;:]\W*$/.test(m[0]) ? 0.2 : 0);
+      }
+      if (!words.length) { view.mime(ipa, { lang: 'ipa' }); return; }
+      const u = new SpeechSynthesisUtterance(text), mine = spoken = { u, over: false };   // kept, because Chrome forgets the events of one that nobody holds
+      let began = 0, since = 0, word = 0, told = false;
+      const now = () => performance.now() / 1000;
+      const silent = () => { if (mine !== spoken) return; hush(); note('The voice didn\u2019t start, so she says it without a sound.'); view.mime(ipa, { lang: 'ipa' }); };
+      const late = setTimeout(silent, 4000);
+      u.voice = voice; u.lang = voice.lang;
+      u.onstart = () => { clearTimeout(late); began = since = now(); };
+      u.onboundary = e => {
+        let n = words.length - 1; while (n && words[n].from > e.charIndex) n--;
+        if (!began || (e.name && e.name !== 'word')) return;
+        told = true; if (n <= word) return;
+        word = n; since = now();
+        if (since - began > 0.4) pace = Math.min(2, Math.max(0.5, words[n].at / (since - began)));
+      };
+      u.onend = () => { clearTimeout(late); if (began && !told && !mine.over) pace = Math.min(2, Math.max(0.5, end / (now() - began))); mine.over = true; if (mine === spoken) spoken = null; };
+      u.onerror = () => { clearTimeout(late); if (!began) silent(); mine.over = true; };
+      synth.cancel(); synth.speak(u);
+      view.speak(words, { clock: () => {
+        if (!began || mine.over) return 0;
+        const at = words[word].at + (now() - since) * pace, next = told && words[word + 1];
+        return Math.max(0.001, next ? Math.min(at, next.at - 0.05) : at);   // never into a word that hasn't begun
+      } });
+    };
+    const reading = () => { const on = $('voice').getAttribute('aria-pressed') === 'true', en = $('lang').value === 'en'; $('voice').disabled = !en; $('aside').hidden = !on || !en || $('p-talk').hidden; };
+    $('voice').addEventListener('click', () => {
+      const on = $('voice').getAttribute('aria-pressed') !== 'true';
+      if (on && !english()) { note('This browser has no English voice that runs on your device.'); return; }
+      $('voice').setAttribute('aria-pressed', on); reading();
+      if (on) say(); else hush();
+    });
+    if (synth) synth.getVoices();   // some browsers only start to look for voices when asked
+
     const say = () => {
-      release();
+      release(); hush();
       const text = $('words').value.trim(), lang = $('lang').value;
       if (!text) return;
       back();
       if ($('x-auto').getAttribute('aria-pressed') === 'true') { view.stop(); $('x-neutral').click(); }   // the tour would talk over it
       try {
         const ipa = lang === 'ipa' ? text : Mascaron.ipa(text, lang);
-        note(ipa); view.mime(ipa, { lang: 'ipa' });
+        note(ipa);
+        const voice = lang === 'en' && $('voice').getAttribute('aria-pressed') === 'true' && english();
+        if (voice) aloud(text, ipa, voice); else view.mime(ipa, { lang: 'ipa' });
       } catch (err) { note(err.message.replace('pass phonetic text with the language "ipa"', 'choose IPA and enter the sounds')); }
     };
     $('line').addEventListener('submit', e => { e.preventDefault(); say(); });
@@ -505,7 +571,7 @@ const player = new Player(await read(face.masc));</code></pre>
     // languages: each one is a file that loads when someone picks it
     const pick = async code => {
       const l = LANGS.find(l => l[0] === code);
-      $('lang').value = code; if (l) $('words').value = l[3]; else $('words').value = 'bɔ̃ʒuʁ, ɑ̃ʃɑ̃te';
+      $('lang').value = code; reading(); if (l) $('words').value = l[3]; else $('words').value = 'bɔ̃ʒuʁ, ɑ̃ʃɑ̃te';
       if (l && !Mascaron.languages.some(x => x.code === code)) {
         note(`Loading ${l[1]}`);
         try { await Mascaron.learn(`lang/${code}.lang`); } catch { note(`${l[1]} didn\u2019t load. Try again.`); return; }
@@ -515,8 +581,8 @@ const player = new Player(await read(face.masc));</code></pre>
       say();
     };
     $('lang').prepend(...LANGS.slice(1).map(([code, name, own]) => new Option(own === name ? name : `${own} (${name})`, code)));
-    $('lang').prepend($('lang').querySelector('[value=en]')); $('lang').value = 'en';
-    $('lang').addEventListener('change', () => pick($('lang').value));
+    $('lang').prepend($('lang').querySelector('[value=en]')); $('lang').value = 'en'; reading();
+    $('lang').addEventListener('change', () => { hush(); pick($('lang').value); });
     $('langs').addEventListener('click', e => {
       const b = e.target.closest('[data-l]'); if (!b) return;
       view.stop(); $('x-smile').click(); open('talk'); $('demo').scrollIntoView(); pick(b.dataset.l);
@@ -538,6 +604,7 @@ const player = new Player(await read(face.masc));</code></pre>
       b.id = 'a-' + name; b.dataset.a = name; b.textContent = title(name);
       b.addEventListener('click', () => {
         document.querySelectorAll('.runs').forEach(x => x.classList.remove('runs'));
+        if (Mascaron.animations.exit.includes(name)) hush();
         const mine = b.run = {}; b.classList.add('runs');
         view.animate(name).then(() => { if (b.run === mine) b.classList.remove('runs'); });
       });
@@ -556,7 +623,7 @@ const player = new Player(await read(face.masc));</code></pre>
     const tabs = [...document.querySelectorAll('[data-t]')];
     const open = name => {
       tabs.forEach(t => { const on = t.dataset.t === name; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; $('p-' + t.dataset.t).hidden = !on; });
-      note(''); drawing();
+      note(''); reading(); drawing();
     };
     tabs.forEach((t, i) => {
       t.addEventListener('click', () => { if (t.getAttribute('aria-selected') === 'true') return; open(t.dataset.t); if (t.dataset.t === 'talk') say(); });
@@ -629,7 +696,7 @@ const player = new Player(await read(face.masc));</code></pre>
       try { await navigator.clipboard.writeText(code); tip('Copied. Paste it into your page.'); } catch { tip(code); }
     });
     const fit = new ResizeObserver(() => { if (!$('draw').hasAttribute('hidden')) sketch(); }); fit.observe($('stage'));
-    const seen = new IntersectionObserver(([e]) => { if (e.isIntersecting === !resting) return; resting = !resting; if (resting) view.pause(); else view.resume(); }); seen.observe($('stage'));   // rest while out of sight
+    const seen = new IntersectionObserver(([e]) => { if (e.isIntersecting === !resting) return; resting = !resting; if (resting) { hush(); view.pause(); } else view.resume(); }); seen.observe($('stage'));   // rest while out of sight
   }
 
   // stars on GitHub: asked for at most once an hour, and the badge says "Star" until there is a number
