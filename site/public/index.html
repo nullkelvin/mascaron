@@ -48,13 +48,11 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system
 .chips button{flex:none;padding:0 12px;white-space:nowrap}
 .pane p{margin:12px 0 0;text-align:center;color:var(--soft);font-size:14px}
 #line{display:flex;gap:8px;justify-content:center;margin:0 0 8px}
-#words{flex:0 1 460px}
-#lang{flex:0 1 230px}
+#words{flex:0 1 400px}
+#lang{flex:0 1 215px}
 #shapes button{font-weight:400;padding:0 11px}
-#voices{flex:none}
-#voices button{padding:0 12px}
-#voices button+button{border-left:1px solid var(--line)}
-#voices button:disabled{color:var(--soft);background:none;opacity:.6;cursor:default}
+#voices{flex:0 1 215px}
+#line :disabled{color:var(--soft);border-style:dashed;opacity:1;cursor:not-allowed}
 .pane #warn{display:flex;align-items:center;justify-content:center;width:max-content;max-width:100%;height:28px;margin:0 auto 8px;padding:0 12px;border:1px solid transparent;border-radius:8px;line-height:1.3}
 .pane #warn.on{background:#e9a87726;border-color:var(--skin);color:#ffd9bd}
 #say{flex:none;background:var(--skin);border-color:var(--skin);color:#1d120a}
@@ -92,7 +90,7 @@ input:focus-visible,select:focus-visible{outline:2px solid var(--skin);outline-o
   .side{overflow-x:auto;overflow-y:hidden;margin:0 -16px;padding:0 16px;-webkit-mask:linear-gradient(90deg,#0000,#000 16px calc(100% - 32px),#0000);mask:linear-gradient(90deg,#0000,#000 16px calc(100% - 32px),#0000)}
   #line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;margin-bottom:6px}
   #aside{font-size:13px;margin:0}
-  #line{grid-template-columns:minmax(0,1fr) auto auto}#words{grid-column:1/3}#lang{grid-row:2}#voices{grid-row:2;grid-column:2/4}#voices button{padding:0 10px;font-size:14px}.pane #warn{height:38px;margin-bottom:6px;font-size:13px}#say{grid-row:1;grid-column:3}
+  #line{grid-template-columns:minmax(0,1fr) minmax(0,.7fr) auto}#words{grid-column:1/3}#lang{grid-row:2}#voices{grid-row:2;grid-column:2/4}#line select{padding:0 8px}.pane #warn{height:38px;margin-bottom:6px;font-size:13px}#say{grid-row:1;grid-column:3}
   #p-moves>div{margin:0 -16px;width:auto;max-width:none}
   .row{width:max-content}.row span{position:sticky;left:-16px;z-index:1;width:62px;margin-left:-16px;padding-left:16px;align-self:stretch;display:flex;align-items:center;background:var(--bg)}.row+.row{margin-top:6px}
   #p-eyes .chips{display:grid;grid-template-columns:repeat(2,minmax(0,170px));gap:6px}
@@ -251,14 +249,14 @@ footer a{display:inline-flex;align-items:center;min-height:44px}
       <select id="lang" aria-label="Language">
         <option value="en">English</option><option value="ipa">IPA (any language)</option>
       </select>
-      <div class="seg" id="voices" role="group" aria-label="English voice">
-        <button type="button" data-w="" aria-pressed="true">No voice</button>
-        <button type="button" data-w="female" aria-pressed="false">Female</button>
-        <button type="button" data-w="male" aria-pressed="false">Male</button>
-      </div>
+      <select id="voices" aria-label="Voice">
+        <option value="">No voice</option>
+        <option value="kokoro-female">Kokoro sample, female</option><option value="kokoro-male">Kokoro sample, male</option>
+        <option value="browser-female">Browser voice, female</option><option value="browser-male">Browser voice, male</option>
+      </select>
       <button id="say">Say it</button>
     </form>
-    <p id="warn">Robotic English voice from your browser, not part of Mascaron. For a natural one, add Kokoro or similar.</p>
+    <p id="warn"></p>
     <div class="side"><div class="chips long" id="shapes" role="group" aria-label="Mouth shapes"></div></div>
   </div>
   <div class="pane" id="p-moves" role="tabpanel" aria-labelledby="t-moves" hidden>
@@ -524,12 +522,32 @@ const player = new Player(await read(face.masc));</code></pre>
       if (!voice) return null;
       return { voice, pitch: is(voice) === kind || (!is(voice) && kind === 'female') ? 1 : kind === 'male' ? 0.6 : 1.5 };
     };
-    let kind = '';   // '', 'female' or 'male'
+    let voice = '';   // what the list of voices is set to
+    // Two recordings made with Kokoro. How long each sound takes comes from Kokoro too, in steps of 1/40 second: first the
+    // silence before, then one number for each sign of the text
+    const KOKORO = {
+      text: 'Hello! I am a face made of thousands of dots.',
+      signs: 'həlˈO! ˌI ɐm ɐ fˈAs mˌAd ʌv θˈWzᵊndz ʌv dˈɑts.',
+      female: [1, 2, 3, 2, 5, 7, 3, 2, 2, 1, 1, 1, 1, 1, 2, 3, 2, 3, 3, 2, 2, 1, 2, 1, 1, 1, 1, 2, 3, 2, 4, 3, 2, 2, 1, 1, 1, 1, 1, 1, 2, 2, 4, 3, 3, 13, 6],
+      male: [1, 2, 3, 2, 5, 7, 2, 2, 2, 1, 1, 1, 1, 1, 2, 4, 2, 4, 3, 3, 2, 1, 2, 2, 1, 1, 1, 2, 3, 2, 4, 3, 3, 2, 1, 1, 1, 1, 1, 2, 3, 2, 5, 4, 3, 15, 7]
+    };
+    let tape = null;   // the recording that plays
+    const play = kind => {
+      const steps = KOKORO[kind], sounds = [], audio = tape = new Audio(`voice/kokoro-${kind}.mp3`);
+      let at = steps[0], mark = '', from = 0;
+      [...KOKORO.signs].forEach((c, i) => {
+        if (!mark) from = at;
+        at += steps[i + 1];
+        if (/[ˈˌ]/.test(c)) mark = c; else { sounds.push([mark + c, from / 40]); mark = ''; }   // a stress goes with the vowel after it
+      });
+      const over = () => { if (tape === audio) tape = null; };
+      view.speak(sounds, { audio }).then(over, () => { if (tape !== audio) return; over(); note('The recording didn\u2019t load, so the lips move without a sound.'); view.mime(KOKORO.text, { lang: 'en' }); });
+    };
     let spoken = null, pace = 1;   // pace: how fast this voice goes, next to the times below
-    const hush = () => { if (spoken) { spoken.over = true; spoken = null; synth.cancel(); } };
+    const hush = () => { if (tape) { tape.pause(); tape = null; view.stop(); } if (spoken) { spoken.over = true; spoken = null; synth.cancel(); } };
     // The browser says when a word begins, if at all, but not how long it takes. So every word gets a likely time,
     // and the lips run through these at the pace of the voice so far, and wait or jump at each word that it reports.
-    const aloud = (text, ipa, { voice, pitch }) => {
+    const aloud = (text, ipa, { voice: v, pitch }) => {
       const words = [];
       let end = 0;
       for (const m of text.matchAll(/\S+/g)) {
@@ -545,10 +563,10 @@ const player = new Player(await read(face.masc));</code></pre>
       const u = new SpeechSynthesisUtterance(text), mine = spoken = { u, over: false };   // kept, because Chrome forgets the events of one that nobody holds
       let began = 0, since = 0, word = 0, told = false;
       const now = () => performance.now() / 1000;
-      const silent = () => { if (mine !== spoken) return; hush(); note('The voice didn\u2019t start, so she says it without a sound.'); view.mime(ipa, { lang: 'ipa' }); };
+      const silent = () => { if (mine !== spoken) return; hush(); note('The voice didn\u2019t start, so the lips move without a sound.'); view.mime(ipa, { lang: 'ipa' }); };
       const late = setTimeout(silent, 4000);
-      u.voice = voice; u.lang = voice.lang; u.pitch = pitch;
-      $('aside').textContent = pitch === 1 ? '' : `No ${kind} English voice found here, so this one is ${pitch < 1 ? 'lowered' : 'raised'}.`;
+      u.voice = v; u.lang = v.lang; u.pitch = pitch;
+      $('aside').textContent = pitch === 1 ? '' : `No ${voice.split('-')[1]} English voice found here, so this one is ${pitch < 1 ? 'lowered' : 'raised'}.`;
       u.onstart = () => { clearTimeout(late); began = since = now(); };
       u.onboundary = e => {
         let n = words.length - 1; while (n && words[n].from > e.charIndex) n--;
@@ -566,16 +584,33 @@ const player = new Player(await read(face.masc));</code></pre>
         return Math.max(0.001, next ? Math.min(at, next.at - 0.05) : at);   // never into a word that hasn't begun
       } });
     };
+    const HINTS = {
+      '': 'The lips move without a sound. Choose a voice to hear them speak English.',
+      kokoro: 'Recorded with Kokoro, a free voice library. Mascaron adds the face, and you choose the voice.',
+      browser: 'Robotic English voice from your browser, not part of Mascaron. For a natural one, add Kokoro or similar.'
+    };
+    const from = () => voice.split('-')[0];
+    // The recordings say one sentence, so that one stands in the box, locked, while they are chosen. Then the old text comes back
+    let mine = null;
+    const speaker = (next, keep) => {
+      hush(); voice = $('voices').value = next;
+      const fixed = from() === 'kokoro';
+      if (fixed && !mine) { mine = [$('words').value, $('lang').value]; $('words').value = KOKORO.text; $('lang').value = 'en'; }
+      if (!fixed && mine) { if (!keep) [$('words').value, $('lang').value] = mine; mine = null; }
+      $('words').disabled = $('lang').disabled = fixed;
+      reading();
+    };
     const reading = () => {
       const en = $('lang').value === 'en';
-      document.querySelectorAll('[data-w]').forEach(b => { b.disabled = !en; b.setAttribute('aria-pressed', b.dataset.w === kind); });
-      $('warn').classList.toggle('on', !!kind && en);
+      if (!en && from() === 'browser') voice = $('voices').value = '';
+      $('voices').querySelectorAll('[value^=browser]').forEach(o => { o.disabled = !en && !mine; });
+      $('warn').textContent = HINTS[from()]; $('warn').classList.toggle('on', from() === 'browser');
     };
-    document.querySelectorAll('[data-w]').forEach(b => b.addEventListener('click', () => {
-      if (b.dataset.w && !english(b.dataset.w)) { note('This browser has no English voice that runs on your device.'); return; }
-      kind = b.dataset.w; reading();
-      if (kind) say(); else hush();
-    }));
+    $('voices').addEventListener('change', () => {
+      const next = $('voices').value;
+      if (next.startsWith('browser') && !english(next.split('-')[1])) { $('voices').value = voice; note('This browser has no English voice that runs on your device.'); return; }
+      speaker(next); if (voice) say(); else note('');
+    });
     if (synth) synth.getVoices();   // some browsers only start to look for voices when asked
 
     const say = () => {
@@ -587,8 +622,8 @@ const player = new Player(await read(face.masc));</code></pre>
       try {
         const ipa = lang === 'ipa' ? text : Mascaron.ipa(text, lang);
         note(ipa);
-        const voice = lang === 'en' && kind && english(kind);
-        if (voice) aloud(text, ipa, voice); else view.mime(ipa, { lang: 'ipa' });
+        const [kin, kind] = voice.split('-'), own = kin === 'browser' && english(kind);
+        if (kin === 'kokoro') play(kind); else if (own) aloud(text, ipa, own); else view.mime(ipa, { lang: 'ipa' });
       } catch (err) { note(err.message.replace('pass phonetic text with the language "ipa"', 'choose IPA and enter the sounds')); }
     };
     $('line').addEventListener('submit', e => { e.preventDefault(); say(); });
@@ -596,6 +631,7 @@ const player = new Player(await read(face.masc));</code></pre>
     // languages: each one is a file that loads when someone picks it
     const pick = async code => {
       const l = LANGS.find(l => l[0] === code);
+      if (from() === 'kokoro') speaker('', true);
       $('lang').value = code; reading(); if (l) $('words').value = l[3]; else $('words').value = 'bɔ̃ʒuʁ, ɑ̃ʃɑ̃te';
       if (l && !Mascaron.languages.some(x => x.code === code)) {
         note(`Loading ${l[1]}`);

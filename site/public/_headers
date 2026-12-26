@@ -11,3 +11,6 @@
 
 /lang/*
   Cache-Control: public, max-age=86400
+
+/voice/*
+  Cache-Control: public, max-age=86400
