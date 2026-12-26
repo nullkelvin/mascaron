@@ -1,4 +1,4 @@
-# New versions of what this repository depends on, once a month. Security fixes come at once and don't need this file.
+# New versions of what this repository depends on, once a week. Security fixes come at once and don't need this file.
 # Left out on purpose: the maker (maker/Cargo.toml). A new version of a crate there changes the WebAssembly file and the C code
 # in git, so it needs maker/build.sh by hand, and the check fails without it. That goes for security fixes too.
 version: 2
@@ -7,7 +7,7 @@ updates:
   # A change to site.yml puts the website online again.
   - package-ecosystem: github-actions
     directory: /
-    schedule: { interval: monthly }
+    schedule: { interval: weekly }
     cooldown: { default-days: 7 }
     groups:
       actions: { patterns: ['*'] }
@@ -15,7 +15,7 @@ updates:
   # Cloudflare's tool. Merging this puts the website online again.
   - package-ecosystem: npm
     directory: /site
-    schedule: { interval: monthly }
+    schedule: { interval: weekly }
     cooldown: { default-days: 7 }
     groups:
       site: { patterns: ['*'] }
@@ -23,7 +23,7 @@ updates:
   # Only when a new version is outside the range in Cargo.toml. It may need a higher rust-version there, which no check tests.
   - package-ecosystem: cargo
     directories: [/players/rust/egui, /players/rust/iced]
-    schedule: { interval: monthly }
+    schedule: { interval: weekly }
     cooldown: { default-days: 7 }
     versioning-strategy: increase-if-necessary
     groups:
