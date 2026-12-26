@@ -1,5 +1,5 @@
-# Once a day: merges Dependabot's pull requests that passed all checks, and releases them together as the next patch version.
-# A major version waits for you. The key and the settings: docs/releasing.md
+# Once a day: merges Dependabot's pull requests that passed all checks. If the maker's libraries are among them, it also builds
+# the maker again and releases the next patch version. Big steps wait for you. The key for it: docs/releasing.md
 name: Dependabot
 on:
   schedule: [{ cron: '17 5 * * *' }]
@@ -11,12 +11,50 @@ permissions:
 concurrency: { group: dependabot }
 
 jobs:
-  release:
-    if: github.repository == 'nullkelvin/mascaron'
+  # Runs code from the libraries, so it doesn't get the key
+  build:
+    if: github.repository == 'nullkelvin/mascaron' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      pulls: ${{ steps.pick.outputs.pulls }}
+      version: ${{ steps.merge.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0 }
+      - id: pick
+        run: |
+          pulls=$(tools/release/dependabot.sh pick)
+          printf 'pulls<<END\n%s\nEND\n' "$pulls" | tee -a "$GITHUB_OUTPUT"
+        env: { GH_TOKEN: '${{ github.token }}' }
+      - id: merge
+        run: tools/release/dependabot.sh merge
+        env: { PULLS: '${{ steps.pick.outputs.pulls }}' }
+      - run: maker/build.sh
+        if: steps.merge.outputs.version
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.merge.outputs.version
+        with: { name: maker, path: "maker/c/mascaron_maker*\nsrc/mascaron/data/mascaron_maker.wasm", if-no-files-found: error }
+
+  # GitHub's own token may not merge changes to workflows, and what it pushes starts no other workflow. The key can do both
+  push:
+    needs: build
+    if: needs.build.outputs.pulls || needs.build.outputs.version
     runs-on: ubuntu-latest
     steps:
-      # GitHub's own token may not merge a change to a workflow, and its tags don't start release.yml. This key can do both
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { ref: main, fetch-depth: 0, ssh-key: '${{ secrets.RELEASE_KEY }}' }
-      - run: tools/release/dependabot.sh
-        env: { GH_TOKEN: '${{ github.token }}' }
+        with: { fetch-depth: 0, ssh-key: '${{ secrets.RELEASE_KEY }}' }
+      - run: tools/release/dependabot.sh merge
+        env: { PULLS: '${{ needs.build.outputs.pulls }}' }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.build.outputs.version
+        with: { name: maker, path: '${{ runner.temp }}/maker' }
+      - if: needs.build.outputs.version
+        run: |
+          cp "$RUNNER_TEMP"/maker/maker/c/mascaron_maker* maker/c/
+          cp "$RUNNER_TEMP"/maker/src/mascaron/data/mascaron_maker.wasm src/mascaron/data/
+          git commit --quiet --all --message "Version $VERSION"
+          git tag "$VERSION"
+        env: { VERSION: '${{ needs.build.outputs.version }}' }
+      # The tag starts release.yml, which tests everything again before it publishes
+      - run: git push --atomic origin HEAD:main $VERSION
+        env: { VERSION: '${{ needs.build.outputs.version }}' }

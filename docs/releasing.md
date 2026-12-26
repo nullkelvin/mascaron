@@ -17,9 +17,9 @@ Swift and C++ need no registry: people get them straight from the tag. That is w
 
 ## Updates from Dependabot
 
-[Dependabot](../.github/dependabot.yml) looks for new versions once a week. Once a day, [dependabot.yml](../.github/workflows/dependabot.yml) merges its pull requests that passed all checks, and releases them together as the next patch version. Whatever else is on `main` goes out with them.
+[Dependabot](../.github/dependabot.yml) looks for new versions once a week. Once a day, [dependabot.yml](../.github/workflows/dependabot.yml) merges its pull requests that passed all checks. If the maker's libraries are among them, it builds the maker again and releases the next patch version, with whatever else is on `main`.
 
-These wait for you: major versions, the Rust widgets, and what isn't green. After you merge one, it goes out with the next release.
+Big steps wait for you: major versions, and for Rust also steps like 0.18 to 0.19. If you merge one for the maker, the check on `main` fails until the next run builds and releases it. *Actions*, *Dependabot*, *Run workflow* does that at once.
 
 The checks build every package, but can't try the sign-in and the upload. If those break, the release stops there: see *If something fails*.
 
@@ -36,7 +36,7 @@ To pause it, disable the workflow *Dependabot* under *Actions*.
 
 ## Once: accounts
 
-**GitHub**, in the settings of the repository: under *Environments*, make `release`, and allow only tags like `*.*.*`. Leave *Required reviewers* off: Dependabot's releases go out by themselves, and the registries accept only this one environment.
+**GitHub**, in the settings of the repository: under *Environments*, make `release`, and allow only tags like `*.*.*`. Leave *Required reviewers* off, because Dependabot's releases go out by themselves.
 
 | Registry | What to set up |
 |---|---|
