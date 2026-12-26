@@ -1,10 +1,10 @@
 # The C++ player, one header:
 #   include(FetchContent)
-#   FetchContent_Declare(mascaron GIT_REPOSITORY https://github.com/nullkelvin/mascaron GIT_TAG 0.2.0 GIT_SHALLOW ON SOURCE_SUBDIR players/cpp)
+#   FetchContent_Declare(mascaron GIT_REPOSITORY https://github.com/nullkelvin/mascaron GIT_TAG 0.3.0 GIT_SHALLOW ON SOURCE_SUBDIR players/cpp)
 #   FetchContent_MakeAvailable(mascaron)
 #   target_link_libraries(app PRIVATE mascaron::mascaron)
 cmake_minimum_required(VERSION 3.18)
-project(mascaron VERSION 0.2.0 LANGUAGES CXX)
+project(mascaron VERSION 0.3.0 LANGUAGES CXX)
 
 add_library(mascaron INTERFACE)
 add_library(mascaron::mascaron ALIAS mascaron)

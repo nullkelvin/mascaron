@@ -75,6 +75,9 @@ class Player {
   /// Colours from 0 to 1. A background of null is see-through.
   List<double> mono = [0.80, 0.93, 0.92], near = [1, 0.80, 0.62], far = [0.16, 0.36, 0.44];
   List<double>? background;
+
+  /// A colour halfway between [near] and [far] for depth mode, or null for none.
+  List<double>? mid;
   double zoom = 1, dotSize = 1, idle = 1;
   bool sway = true, blinks = true, glances = true;
 
@@ -226,16 +229,11 @@ class Player {
   /// The number of a mouth shape from a name such as 'PP' or a phonetic letter.
   int visemeOf(String name) => face.names[name.toLowerCase()] ?? face.ipa[name]?[0].toInt() ?? (throw ArgumentError('Unknown viseme "$name"'));
 
-  /// Mouth shapes with their times in seconds, as speech synthesizers give them. The times must increase.
+  /// Moves the lips with a voice: sounds with their times in seconds, as speech synthesizers give them, in order.
+  /// A sound is a mouth shape, 0 to 21 or a name such as 'PP', or phonetic text: one letter, a whole word, or marks and pauses between them.
   /// With a [clock], a function that says how far your sound is in seconds, the lips follow it, wait for it, and pause and end with it.
-  void speak(List<(int, double)> timed, {double length = 0, double Function()? clock}) {
-    final list = <Cue>[];
-    for (var i = 0; i < timed.length; i++) {
-      final (id, from) = timed[i];
-      final to = i + 1 < timed.length ? timed[i + 1].$2 : max(length, from + 0.14);
-      list.add(Cue(id, 1, 0, from, id == 0 ? to : min(to, from + 0.45)));
-    }
-    _talk(Line(list, max(length, (list.isEmpty ? 0 : list.last.to) + 0.18)));
+  void speak(List<(Object, double)> timed, {double length = 0, double Function()? clock}) {
+    _talk(reader.timed(timed, length));
     _sound = clock;
   }
 
@@ -245,8 +243,14 @@ class Player {
   /// The languages that [mime] can read now. English is always there.
   List<String> get languages => [...reader.languages.keys];
 
-  /// Moves the lips to a text, without a sound. For a voice use [speak]. The language is 'en' or one from [learn], or 'ipa' for any language in the phonetic alphabet.
+  /// Moves the lips to a text, without a sound. For a voice use [speak] or [mimeAlong]. The language is 'en' or one from [learn], or 'ipa' for any language in the phonetic alphabet.
   void mime(String text, [String lang = 'auto', double rate = 1]) => _talk(reader.cues(lang == 'ipa' ? text : reader.ipa(text, lang), rate));
+
+  /// Moves the lips to a text along with a voice that doesn't tell the times that [speak] needs: its [length] in seconds, if you know it, and a [clock] as for [speak].
+  void mimeAlong(String text, String lang, {double length = 0, double Function()? clock}) {
+    _talk(reader.cues(lang == 'ipa' ? text : reader.ipa(text, lang), 1).fit(length));
+    _sound = clock;
+  }
 
   void _talk(Line l) {
     if (_tour >= 0 || _loop) express('neutral');
@@ -270,6 +274,16 @@ class Player {
   }
 
   bool get speaking => _line != null;
+
+  /// How far the mouth is open now: 0 is closed, a wide "ah" about 0.45, a yawn 1. For a glow or a ring that moves with the face.
+  double get mouthOpen => clamp(_weights[_jawOpen] - _weights[_mouthClose], 0, 1);
+
+  /// How strong a shape is now, by the names that [shape] takes. Without L or R it is the average of both sides.
+  double weight(String name) {
+    final i = _shape(name), both = i >= 0 ? [i] : _both(name);
+    if (both.any((j) => j < 0)) throw ArgumentError('Unknown shape "$name"');
+    return both.fold(0.0, (s, j) => s + _weights[j]) / both.length;
+  }
 
   /// Turns the head: left and right, up and down, in radians.
   void turn(double yaw, [double pitch = 0, bool smoothly = true]) {
@@ -358,7 +372,7 @@ class Player {
               : t > c.to
                   ? t - c.to
                   : 0.0;
-      final w = v.hold * exp(-(d / 0.05) * (d / 0.05)), g = v.to.isEmpty ? 0.0 : clamp(((t - c.from) / (c.to - c.from) - 0.3) / 0.5, 0, 1);
+      final w = v.hold * exp(-(d / 0.05) * (d / 0.05)), g = v.to.isEmpty ? 0.0 : clamp(((t - c.from) / max(1e-9, c.to - c.from) - 0.3) / 0.5, 0, 1);
       _add(out, v.pose, (1 - g) * c.strength * w);
       _add(out, v.to, g * c.strength * w);
       total += w;
@@ -796,6 +810,7 @@ class Player {
         tall = 1 / (0.76 * zoom * fit),
         px = 0.92 * fit * zoom * height * dotSize,
         scale = 0.76 * fit * zoom,
+        half = mid ?? [for (var j = 0; j < 3; j++) (near[j] + far[j]) / 2],
         m = act?.move,
         s = _slots;
     if (act != null && m != null) {
@@ -878,7 +893,7 @@ class Player {
         var q = switch (mode) {
           DotMode.photo => pow(colors[i * 3 + j], 0.96) * 1.12 + 0.035,
           DotMode.mono => mono[j] * (0.16 + 1.05 * lum),
-          DotMode.depth => (far[j] + (near[j] - far[j]) * d) * (0.5 + 0.75 * lum),
+          DotMode.depth => (d < 0.5 ? far[j] + (half[j] - far[j]) * d * 2 : half[j] + (near[j] - half[j]) * (d * 2 - 1)) * (0.5 + 0.75 * lum),
         };
         if (dyed != 0) q += (g[12 + j] * (0.3 + 0.85 * lum) - q) * dyed;
         out[o + 3 + j] = clamp(q * bright, 0, 1);

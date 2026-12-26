@@ -87,6 +87,7 @@ Pass these to `Mascaron.mount(element, settings)`, or change them later with `fa
 | `background` | `null` | A colour, or `null` for transparent |
 | `mono` | pale mint, `#ccedeb` | Dot colour in mono mode |
 | `near`, `far` | peach `#ffcc9e`, blue `#295c70` | Colours of the closest and furthest dots in depth mode |
+| `mid` | `null` | A third colour halfway between them. `null` blends them directly. |
 
 Colours can be written as `'#3a7bd5'`, as any other CSS colour such as `'gold'`, or as `[r, g, b]` from 0 to 1. `null` brings the default back. They can change at any time:
 
@@ -223,9 +224,18 @@ await face.speak([
 ], { audio });
 ```
 
+A sound can also be a whole word, `{ sound: 'həˈloʊ', at: 0.05 }`, and the short form `['həˈloʊ', 0.05]` means the same. You can pass on what Kokoro or eSpeak NG gives you as it comes: marks for stress and length are fine, pauses close the mouth, and signs that it doesn't know are skipped.
+
 `{ viseme: 16, at: 0.12 }` works too, with either Azure's numbers ([0–21](../players/readme.md#the-22-mouth-shapes)) or Meta's names (`'PP'`, `'FF'`, `'aa'` …). Browsers only allow sound after a click, so start it from a button.
 
 For a sound that isn't in an `<audio>` element, start it yourself and say how far it is: `face.speak(shapes, { clock: () => context.currentTime - start })`.
+
+**A voice without times**, such as `say` on a Mac: let `mime()` guess the timing and stretch it to the sound. A word can be a little early or late.
+
+```js
+await face.mime('Nice to meet you', { lang: 'en', audio });
+await face.mime('Nice to meet you', { lang: 'en', length: 1.4, clock: () => context.currentTime - start });
+```
 
 **Azure text-to-speech** sends viseme events while it creates the voice. Collect them, then play them with the audio:
 
@@ -252,6 +262,8 @@ face.set({ mode: 'depth', dotSize: 1.2 });
 face.rotate(0.5, 0);    // turn and nod, in radians
 face.pause();  face.resume();
 face.step(1 / 60);      // move on by one frame yourself, for example to record a video while paused
+face.mouthOpen;         // 0 closed, a wide "ah" about 0.45, a yawn 1: for a glow that moves with the voice
+face.weight('smile');   // how strong a shape is now
 face.canvas;            // the <canvas> element
 face.destroy();         // remove it and free the graphics memory
 ```

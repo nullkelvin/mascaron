@@ -15,7 +15,29 @@ namespace Mascaron
         private readonly List<Language> languages = new List<Language>();
 
         internal struct Cue { public int Id, Stress; public double Strength, From, To; }
-        internal sealed class Line { public readonly List<Cue> List = new List<Cue>(); public double Length; }
+        internal sealed class Line
+        {
+            public readonly List<Cue> List = new List<Cue>(); public double Length;
+            public bool Stress, Fresh = true;   // what the next piece has to know
+
+            public Line One(int id) { List.Clear(); List.Add(new Cue { Id = id, Strength = 1, To = 1 }); return this; }
+            public Cue Last => List[List.Count - 1];
+            /// <summary>Without the pause at the end.</summary>
+            public void Trim() { while (List.Count > 0 && Last.Id == 0) List.RemoveAt(List.Count - 1); }
+            /// <summary>Makes the line last as long as its voice.</summary>
+            public Line Fit(double seconds)
+            {
+                if (!(seconds > 0)) return this;
+                Trim();
+                double k = List.Count == 0 ? 1 : seconds / Last.To;
+                for (int i = 0; i < List.Count; i++) { Cue c = List[i]; c.From *= k; c.To *= k; List[i] = c; }
+                Length = seconds + 0.18;
+                return this;
+            }
+        }
+
+        // Kokoro has letters of its own for some sounds
+        private static readonly string[,] Kokoro = { { "A", "eɪ" }, { "I", "aɪ" }, { "O", "oʊ" }, { "W", "aʊ" }, { "Y", "ɔɪ" }, { "Q", "əʊ" }, { "ᵊ", "ə" }, { "ᵻ", "ɪ" } };
 
         internal Reader(Face face) { f = face; foreach (object d in f.Reading.Values) Add(new Language(Json.Map(d))); }
 
@@ -72,10 +94,12 @@ namespace Mascaron
             return o.ToString();
         }
 
-        internal Line Cues(string ipa, double rate)
+        /// <summary>Sounds to mouth shapes in time. It can go on from the piece before.</summary>
+        internal Line Cues(string ipa, double rate, Line before = null)
         {
+            for (int k = 0; k < Kokoro.GetLength(0); k++) ipa = ipa.Replace(Kokoro[k, 0], Kokoro[k, 1]);
             string s = Regex.Replace(ipa.Normalize(NormalizationForm.FormD).Replace("c\u0327", "ç"), "[\u0361\u035c]", "", Plain);
-            var o = new Line(); double t = 0; bool stress = false, fresh = true;
+            var o = new Line(); double t = 0; bool stress = before != null && before.Stress, fresh = before == null || before.Fresh;
             for (int i = 0; i < s.Length;)
             {
                 string key = s.Substring(i, 1);
@@ -89,12 +113,54 @@ namespace Mascaron
                     if (strong) stress = fresh = false;
                 }
                 else if (key == "ˈ" || key == "'") { stress = true; continue; }
+                else if (key == "." && i < s.Length && f.Ipa.ContainsKey(s.Substring(i, 1))) continue;   // it only parts syllables
                 else if (".!?…‖".IndexOf(key[0]) >= 0) { secs = 0.5; fresh = true; }
                 else if (",;:|–—".IndexOf(key[0]) >= 0) { c.Strength = 0.8; secs = 0.26; fresh = true; }
                 else continue;
                 c.From = t; c.To = t += secs / rate; o.List.Add(c);
             }
-            o.Length = t + 0.18;
+            o.Length = t + 0.18; o.Stress = stress; o.Fresh = fresh;
+            return o;
+        }
+
+        /// <summary>One sound with a time: the name of a mouth shape, or phonetic text of any length. The line is empty for marks alone, such as a stress.</summary>
+        private Line Piece(string text, Line before)
+        {
+            if (f.Names.TryGetValue(text.ToLowerInvariant(), out var known)) return new Line { Stress = before.Stress, Fresh = before.Fresh }.One(Json.Whole(known));
+            Line l = Cues(text, 1, before);
+            bool pause = l.List.Count > 0 || text.Trim().Length == 0;
+            l.Trim();
+            return l.List.Count == 0 && pause ? l.One(0) : l;
+        }
+
+        /// <summary>Sounds with their times to mouth shapes in time.</summary>
+        internal Line Timed(string[] sounds, double[] times, double length)
+        {
+            var parts = new List<Line>(); var before = new Line();
+            foreach (string s in sounds) parts.Add(before = Piece(s, before));
+            return Timed(parts, times, length);
+        }
+        internal Line Timed(int[] visemes, double[] times, double length)
+        {
+            var parts = new List<Line>();
+            foreach (int v in visemes) parts.Add(v >= 0 && v < f.Visemes.Count ? new Line().One(v) : throw new ArgumentException("Unknown viseme " + v));
+            return Timed(parts, times, length);
+        }
+        private static Line Timed(List<Line> parts, double[] times, double length)
+        {
+            var o = new Line();
+            for (int i = 0; i < parts.Count; i++)
+            {
+                Line p = parts[i];
+                if (p.List.Count == 0) continue;
+                int n = i + 1;
+                while (n < parts.Count && parts[n].List.Count == 0) n++;
+                bool many = p.List.Count > 1;
+                double at = times[i], own = p.Last.To, end = n < parts.Count ? times[n] : Math.Max(length, at + (many ? own : 0.14));
+                if (many || p.Last.Id != 0) end = Math.Min(end, at + (many ? 1.5 * own : 0.45));   // a shape never lingers: after a long gap the mouth relaxes
+                foreach (Cue x in p.List) { Cue c = x; c.From = at + x.From / own * (end - at); c.To = at + x.To / own * (end - at); o.List.Add(c); }
+            }
+            o.Length = Math.Max(length, (o.List.Count == 0 ? 0 : o.Last.To) + 0.18);
             return o;
         }
     }

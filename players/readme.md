@@ -21,20 +21,20 @@ For any other toolkit, call `step` and `paint` yourself: `paint` fills a plain b
 | Language | |
 |---|---|
 | JavaScript | `npm install mascaron` |
-| Swift | in Xcode, *Add Package Dependencies*: `https://github.com/nullkelvin/mascaron`. In a `Package.swift`: `.package(url: "https://github.com/nullkelvin/mascaron", from: "0.2.0")` |
-| Kotlin | `implementation("dev.mascaron:mascaron-compose:0.2.0")`, or `mascaron-android` for views |
-| Java | `implementation("dev.mascaron:mascaron-swing:0.2.0")`, or `mascaron` without Swing |
+| Swift | in Xcode, *Add Package Dependencies*: `https://github.com/nullkelvin/mascaron`. In a `Package.swift`: `.package(url: "https://github.com/nullkelvin/mascaron", from: "0.3.0")` |
+| Kotlin | `implementation("dev.mascaron:mascaron-compose:0.3.0")`, or `mascaron-android` for views |
+| Java | `implementation("dev.mascaron:mascaron-swing:0.3.0")`, or `mascaron` without Swing |
 | C# | `dotnet add package Mascaron.Wpf`, or `Mascaron` without WPF. For Unity, copy the `.cs` files of [csharp/Mascaron](csharp/Mascaron) and [csharp/Unity](csharp/Unity) |
 | Dart | `flutter pub add mascaron` |
 | Rust | `cargo add mascaron mascaron-egui`, or `mascaron-iced` for iced |
 | Python | `pip install "mascaron-player[qt]"`, or `mascaron-player` without Qt |
-| C++ | copy [mascaron.hpp](https://raw.githubusercontent.com/nullkelvin/mascaron/0.2.0/players/cpp/mascaron.hpp), and [mascaron_qt.hpp](https://raw.githubusercontent.com/nullkelvin/mascaron/0.2.0/players/cpp/mascaron_qt.hpp) for Qt. Or with CMake, see below |
+| C++ | copy [mascaron.hpp](https://raw.githubusercontent.com/nullkelvin/mascaron/0.3.0/players/cpp/mascaron.hpp), and [mascaron_qt.hpp](https://raw.githubusercontent.com/nullkelvin/mascaron/0.3.0/players/cpp/mascaron_qt.hpp) for Qt. Or with CMake, see below |
 
 With CMake:
 
 ```cmake
 include(FetchContent)
-FetchContent_Declare(mascaron GIT_REPOSITORY https://github.com/nullkelvin/mascaron GIT_TAG 0.2.0 GIT_SHALLOW ON SOURCE_SUBDIR players/cpp)
+FetchContent_Declare(mascaron GIT_REPOSITORY https://github.com/nullkelvin/mascaron GIT_TAG 0.3.0 GIT_SHALLOW ON SOURCE_SUBDIR players/cpp)
 FetchContent_MakeAvailable(mascaron)
 target_link_libraries(app PRIVATE mascaron::mascaron)
 ```
@@ -139,14 +139,20 @@ The names are the same everywhere. C# starts them with a capital letter. Rust ha
 | `mime(text, language)` | Moves the lips to a text, without a sound. `'en'`, or a language from `learn` |
 | `mime(text, 'ipa')` | The same for text in the phonetic alphabet |
 | `learn(file)` | Adds a language to `mime`, see [Languages](#languages) |
-| `speak(shapes and times)` | Moves the lips in step with a real voice: mouth shapes and times, as speech synthesizers give them |
+| `speak(sounds and times)` | Moves the lips in step with a real voice: mouth shapes or phonetic text with their times, as speech synthesizers give them |
 | `viseme(number)` | Holds one mouth shape, for live speech |
 | `look(x, y)`, `follow(x, y)` | Eyes only; eyes and head |
 | `blink()`, `wink(side)`, `turn(yaw, pitch)` | |
 | `enter(name)`, `exit(name)`, `animate(name)` | The 27 dot animations |
 | `demo()`, `demo('talk')` | Everything in turn; a sample speech on repeat |
 | `stop()` | Ends the speech, a held mouth shape or a demo |
+| `speaking`, `mouthOpen` | Whether a line is running; how far the mouth is open: 0 closed, a wide "ah" about 0.45, a yawn 1. For a glow or a ring that moves with the voice |
+| `weight(shape)` | How strong a shape is now, by [its name](#names-of-the-shapes) |
 | `step(seconds)`, `paint(width, height)` | One moment further; the picture as pixels |
+
+Settings such as `mode` are plain properties. In depth mode the colours run from `near` to `far`, through `mid` if you set it.
+
+In JavaScript, `player.attach(canvas, { webgl: true })` or `<mascaron-face webgl>` lets the graphics card draw the dots. Take it for a large face. The face rests by itself while it is out of sight, and `player.pause()` and `player.resume()` do the same when you want it.
 
 ### Names of the expressions
 
@@ -220,12 +226,20 @@ You get an error that says what to do if the language isn't loaded, or if it can
 
 ## With a real voice
 
-`mime` is silent and guesses the timing from the text. If you have a voice, use `speak`: ask your synthesizer for the mouth shapes and their times (Azure calls them visemes; the numbers 0 to 21 are the same) and pass them to `speak`.
+`mime` is silent and guesses the timing from the text. With a voice, it depends on what your synthesizer tells you:
 
-In JavaScript, `speak` also starts the sound:
+| It gives you | Use |
+|---|---|
+| Mouth shapes with times. Azure calls them visemes, and the numbers 0 to 21 are the same | `speak` |
+| Sounds or words in the phonetic alphabet with times, such as Kokoro and eSpeak NG | `speak`, with the text as it comes. Marks for stress and length are fine, pauses close the mouth, and signs that it doesn't know are skipped |
+| Only the sound, such as `say` on a Mac | `mime`, with the length of the sound |
+
+In JavaScript, both also start the sound:
 
 ```js
 await player.speak([[21, 0], [2, 0.09], [19, 0.22]], { audio });   // an <audio> element
+await player.speak([['həˈloʊ', 0], ['wˈɜːld', 0.41]], { audio });
+await player.mime('Hello world', 'en', { audio });
 ```
 
 Everywhere else you play the sound as you always do, and pass a function that says how far it is, in seconds:
@@ -243,7 +257,23 @@ Everywhere else you play the sound as you always do, and pass a function that sa
 | C++, QMediaPlayer | `face->player.speak(shapes, 0, [=] { return sound->position() / 1000.0; });` |
 | JavaScript, any other sound | `player.speak(shapes, { clock: () => context.currentTime - start });` |
 
+For phonetic text, `shapes` holds text instead of numbers: `"həˈloʊ"`.
+
 The mouth waits until the sound begins, rests while it is paused, and stops when it ends.
+
+If you have only the sound, give `mime` its length in seconds and the same function. The timing inside the line is a guess, so a word can be a little early or late:
+
+| Language | |
+|---|---|
+| Swift | `try player.mime(text, "en", length: sound.duration) { sound.currentTime }` |
+| Kotlin | `player.mime(text, "en", sound.duration / 1000.0) { sound.currentPosition / 1000.0 }` |
+| Java | `player.mime(text, "en", sound.getMicrosecondLength() / 1e6, () -> sound.getMicrosecondPosition() / 1e6);` |
+| C# | `player.Mime(text, "en", length: seconds, clock: () => sound.Position.TotalSeconds);` |
+| Dart | `player.mimeAlong(text, 'en', length: seconds, clock: () => sound.position.inMicroseconds / 1e6);` |
+| Rust | `player.mime_along(text, "en", seconds, move \|\| sound.get_pos().as_secs_f64())?;` |
+| Python | `player.mime(text, "en", length=seconds, clock=lambda: sound.position() / 1000)` |
+| C++ | `face->player.mime(text, "en", 1, seconds, [=] { return sound->position() / 1000.0; });` |
+| JavaScript, any other sound | `player.mime(text, 'en', { length: seconds, clock: () => context.currentTime - start });` |
 
 ## Check
 

@@ -39,8 +39,8 @@ No photo at hand? Skip this step and take the ready-made face [faces/windswept.m
 |---|---|---|
 | JavaScript, TypeScript | `npm install mascaron` | any page, `<mascaron-face>` |
 | Swift | in Xcode, *Add Package Dependencies*: `https://github.com/nullkelvin/mascaron` | SwiftUI |
-| Kotlin | `implementation("dev.mascaron:mascaron-compose:0.2.0")` | Jetpack Compose. For Android views: `mascaron-android` |
-| Java | `implementation("dev.mascaron:mascaron-swing:0.2.0")` | Swing |
+| Kotlin | `implementation("dev.mascaron:mascaron-compose:0.3.0")` | Jetpack Compose. For Android views: `mascaron-android` |
+| Java | `implementation("dev.mascaron:mascaron-swing:0.3.0")` | Swing |
 | C# | `dotnet add package Mascaron.Wpf` | WPF, Unity |
 | Dart | `flutter pub add mascaron` | Flutter |
 | Rust | `cargo add mascaron mascaron-egui` | egui, iced, Slint |
@@ -68,8 +68,8 @@ Skip this if the faces are ready before your app ships. To let people use their 
 |---|---|
 | JavaScript, TypeScript | `npm install mascaron-maker` |
 | Swift | the same package as the player, product `MascaronMaker` |
-| Kotlin | `implementation("dev.mascaron:mascaron-maker-android:0.2.0")` |
-| Java | `implementation("dev.mascaron:mascaron-maker:0.2.0")` |
+| Kotlin | `implementation("dev.mascaron:mascaron-maker-android:0.3.0")` |
+| Java | `implementation("dev.mascaron:mascaron-maker:0.3.0")` |
 | C# | `dotnet add package Mascaron.Maker` |
 | Dart | `flutter pub add mascaron_maker` |
 | Rust | `cargo add mascaron-maker` |

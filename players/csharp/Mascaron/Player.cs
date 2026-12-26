@@ -15,6 +15,8 @@ namespace Mascaron
         public string Mode = "mono";
         /// <summary>Colours from 0 to 1. A Background of null is see-through.</summary>
         public double[] Mono = {0.80, 0.93, 0.92}, Near = {1, 0.80, 0.62}, Far = {0.16, 0.36, 0.44}, Background = null;
+        /// <summary>A colour halfway between Near and Far for depth mode, or null for none.</summary>
+        public double[] Mid = null;
         public double Zoom = 1, DotSize = 1, Idle = 1;
         public bool Sway = true, Blinks = true, Glances = true;
 
@@ -149,19 +151,13 @@ namespace Mascaron
             throw new ArgumentException("Unknown viseme \"" + name + "\"");
         }
 
-        /// <summary>Mouth shapes with their times in seconds, as speech synthesizers give them. The times must increase.
+        /// <summary>Moves the lips with a voice: mouth shapes with their times in seconds, as speech synthesizers give them, in order.
         /// With a clock, a function that says how far your sound is in seconds, the lips follow it, wait for it, and pause and end with it.</summary>
         public void Speak(int[] visemes, double[] times, double length = 0, Func<double> clock = null) {
-            Reader.Line l = new Reader.Line();
-            double end = 0;
-            for (int i = 0; i < visemes.Length; i++) {
-                double from = times[i], to = i + 1 < visemes.Length ? times[i + 1] : Max(length, from + 0.14);
-                end = visemes[i] == 0 ? to : Min(to, from + 0.45);
-                l.List.Add(new Reader.Cue { Id = visemes[i], Strength = 1, From = from, To = end });
-            }
-            l.Length = Max(length, end + 0.18);
-            Talk(l); sound = clock;
+            Talk(Reader.Timed(visemes, times, length)); sound = clock;
         }
+        /// <summary>The same with phonetic text: one letter, a whole word, or marks and pauses between them. Names such as "PP" work too.</summary>
+        public void Speak(string[] sounds, double[] times, double length = 0, Func<double> clock = null) { Talk(Reader.Timed(sounds, times, length)); sound = clock; }
 
         /// <summary>Adds a language to Mime(), from the bytes of a .lang file. Returns its code.</summary>
         public string Learn(byte[] file) => Reader.Learn(file);
@@ -169,8 +165,9 @@ namespace Mascaron
         /// <summary>The languages that Mime() can read now. English is always there.</summary>
         public IEnumerable<string> Languages => Reader.Languages;
 
-        /// <summary>Moves the lips to a text, without a sound. For a voice use Speak(). The language is "en" or one from Learn(), or "ipa" for any language in the phonetic alphabet.</summary>
-        public void Mime(string text, string lang = "auto", double rate = 1) { Talk(Reader.Cues(lang == "ipa" ? text : Reader.Ipa(text, lang), rate)); }
+        /// <summary>Moves the lips to a text. It makes no sound. The language is "en" or one from Learn(), or "ipa" for any language in the phonetic alphabet.
+        /// If your voice doesn't tell the times that Speak() needs, the lips can still go along with it: pass its length in seconds, and a clock as for Speak().</summary>
+        public void Mime(string text, string lang = "auto", double rate = 1, double length = 0, Func<double> clock = null) { Talk(Reader.Cues(lang == "ipa" ? text : Reader.Ipa(text, lang), rate).Fit(length)); sound = clock; }
 
         private void Talk(Reader.Line l) {
             if (tour >= 0 || loop) Express("neutral");
@@ -181,6 +178,14 @@ namespace Mascaron
         /// <summary>Ends the speech, a held mouth shape or a demo.</summary>
         public void Stop() { Hush(); held = null; tour = -1; }
         public bool Speaking => line != null;
+        /// <summary>How far the mouth is open now: 0 is closed, a wide "ah" about 0.45, a yawn 1. For a glow or a ring that moves with the face.</summary>
+        public double MouthOpen => Clamp(weights[jawOpen] - weights[mouthClose], 0, 1);
+        /// <summary>How strong a shape is now, by the names that Shape() takes. Without L or R it is the average of both sides.</summary>
+        public double Weight(string name) {
+            int i = Index(name), l = Index(name + "L"), r = Index(name + "R");
+            if (i < 0 && (l < 0 || r < 0)) throw new ArgumentException("Unknown shape \"" + name + "\"");
+            return i >= 0 ? weights[i] : (weights[l] + weights[r]) / 2;
+        }
 
         /// <summary>Turns the head: left and right, up and down, in radians.</summary>
         public void Turn(double yaw, double pitch, bool smoothly) {
@@ -232,6 +237,8 @@ namespace Mascaron
 
         private static void Add(double[] to, double[] pairs, double k) { for (int i = 0; i < pairs.Length; i += 2) to[(int)pairs[i]] += pairs[i + 1] * k; }
 
+        private double Half(int j) => Mid == null ? (Near[j] + Far[j]) / 2 : Mid[j];
+
         private int MouthAt(double t, double[] result) {   // neighbouring shapes blend, firm ones win
             double total = 0;
             int stress = 0;
@@ -239,7 +246,7 @@ namespace Mascaron
                 if (c.To < t - 0.16) continue;
                 if (c.From > t + 0.16) break;
                 var v = Face.Visemes[c.Id];
-                double d = t < c.From ? c.From - t : t > c.To ? t - c.To : 0, w = v.Hold * Exp(-(d / 0.05) * (d / 0.05)), g = v.To.Length > 0 ? Clamp(((t - c.From) / (c.To - c.From) - 0.3) / 0.5, 0, 1) : 0;
+                double d = t < c.From ? c.From - t : t > c.To ? t - c.To : 0, w = v.Hold * Exp(-(d / 0.05) * (d / 0.05)), g = v.To.Length > 0 ? Clamp(((t - c.From) / Max(1e-9, c.To - c.From) - 0.3) / 0.5, 0, 1) : 0;
                 Add(result, v.Pose, (1 - g) * c.Strength * w); Add(result, v.To, g * c.Strength * w);
                 total += w;
                 if (d == 0 && c.Stress > 0) stress = c.Stress;
@@ -575,7 +582,7 @@ namespace Mascaron
                 if (alpha < 0.12) continue;
                 double bright = (0.72 + 0.28 * Ramp(facing, 0, 0.8)) * light[i] * (1 + glow), D = dye == 2 ? Ramp(deep, -0.75, 0.8) : 0;
                 for (int j = 0; j < 3; j++) {
-                    double q = dye == 0 ? Pow(C[i * 3 + j], 0.96) * 1.12 + 0.035 : dye == 1 ? Mono[j] * (0.16 + 1.05 * lum) : (Far[j] + (Near[j] - Far[j]) * D) * (0.5 + 0.75 * lum);
+                    double q = dye == 0 ? Pow(C[i * 3 + j], 0.96) * 1.12 + 0.035 : dye == 1 ? Mono[j] * (0.16 + 1.05 * lum) : (D < 0.5 ? Far[j] + (Half(j) - Far[j]) * D * 2 : Half(j) + (Near[j] - Half(j)) * (D * 2 - 1)) * (0.5 + 0.75 * lum);
                     if (dyed != 0) q += (g[12 + j] * (0.3 + 0.85 * lum) - q) * dyed;
                     rgb[j] = Clamp(q * bright, 0, 1);
                 }

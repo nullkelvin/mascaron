@@ -28,6 +28,8 @@ void main(List<String> args) {
         'blink' => p.blink(),
         'wink' => p.wink(a[2]),
         'mime' => p.mime(a[2], a[3]),
+        'sounds' => p.speak([for (final x in a[2]) (x[0], d(x[1]))], length: d(a[3]), clock: a[4] == null ? null : sound(a[4])),
+        'mimeTo' => p.mimeAlong(a[2], a[3], length: d(a[4]), clock: a[5] == null ? null : sound(a[5])),
         'turn' => p.turn(d(a[2]), d(a[3])),
         'look' => a[2] == null ? p.lookAround() : p.look(d(a[2]), d(a[3])),
         'follow' => a[2] == null ? p.lookAround() : p.follow(d(a[2]), d(a[3])),
@@ -44,6 +46,9 @@ void main(List<String> args) {
     if (k == want['moments'].length || want['moments'][k]['frame'] != n) continue;
     final m = want['moments'][k++];
     if (p.speaking != m['speaking']) worst = 1;
+    near(p.mouthOpen, m['mouth'][0]);
+    near(p.weight('smile'), m['mouth'][1]);
+    near(p.weight('lipsShut'), m['mouth'][2]);
     for (var i = 0; i < 9; i++) {
       near(p.turnedBy[i], m['turn'][i]);
     }
@@ -66,7 +71,9 @@ void main(List<String> args) {
   worst = 0;
   final pictures = json('pictures');
   for (final c in pictures['cases']) {
-    final q = Player(face, seed: pictures['seed'], mode: DotMode.values.byName(c['mode']), background: [0.2, 0.4, 0.6])..express('smile');
+    final q = Player(face, seed: pictures['seed'], mode: DotMode.values.byName(c['mode']), background: [0.2, 0.4, 0.6])
+      ..mid = c['mid'] == null ? null : [for (final v in c['mid']) d(v)]
+      ..express('smile');
     void run(int frames) {
       for (var i = 0; i < frames; i++) {
         q.step(1 / 60);

@@ -40,7 +40,8 @@ player.Mime("Nice to meet you!", "en");  // moves the lips, silently
 player.Learn("ro.lang");                 // 41 more languages, a small file each
 player.Mime("Bună ziua!", "ro");
 player.Mime("bɔ̃ʒuʁ", "ipa");             // or phonetic text from any other tool
-player.Speak(shapes, times, clock: () => sound.Position.TotalSeconds);  // a real voice, lips in step
+player.Speak(sounds, times, clock: () => sound.Position.TotalSeconds);  // a real voice, lips in step: mouth shapes or phonetic text with times
+player.Mime("Hello!", "en", length: seconds, clock: () => sound.Position.TotalSeconds);  // a voice without times
 player.Follow(0.6, 0.4);                 // eyes and head follow a point
 player.Exit("shatter");                  // 27 dot animations
 ```

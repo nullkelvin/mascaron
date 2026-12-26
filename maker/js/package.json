@@ -1,6 +1,6 @@
 {
   "name": "mascaron-maker",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Turn a portrait photo into an animated 3D face made of dots, in the browser or in Node. The photo stays on the device.",
   "type": "module",
   "main": "mascaron-maker.js",

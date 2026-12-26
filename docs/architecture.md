@@ -40,7 +40,7 @@ A face carries the mouth shape of every sound, but only one language: English. H
 - **Rules and a list, not a dictionary.** A dictionary of one language takes megabytes. The maker finds short rules in it and lists only the words that they get wrong.
 - **Judged by the mouth.** Two sounds that look the same count as the same, which keeps the files small.
 - **Data only.** Capitals, accents, digits and number words are in the file too, so a player needs no language library of its own.
-- **A way around it.** `mime(text, 'ipa')` takes phonetic text from any other program, and `speak()` the mouth shapes of a real voice.
+- **A way around it.** `mime(text, 'ipa')` takes phonetic text from any other program, and `speak()` the mouth shapes or the phonetic text of a real voice.
 
 ## The players
 

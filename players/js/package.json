@@ -1,6 +1,6 @@
 {
   "name": "mascaron",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "A living face made of dots for any web page. It looks around, thinks, laughs and moves its lips.",
   "keywords": ["face", "avatar", "talking-head", "lip-sync", "viseme", "ai-agent", "animation", "canvas", "web-component"],
   "homepage": "https://mascaron.dev",

@@ -12,6 +12,8 @@ public final class Player {
     public var mode = DotMode.mono
     /// Colours from 0 to 1. A background of nil is see-through.
     public var mono = [0.80, 0.93, 0.92], near = [1, 0.80, 0.62], far = [0.16, 0.36, 0.44], background: [Double]?
+    /// A colour halfway between near and far for depth mode, or nil for none.
+    public var mid: [Double]?
     public var zoom = 1.0, dotSize = 1.0, idle = 1.0, sway = true, blinks = true, glances = true
     /// The names that express() takes.
     public var expressions: [String] { face.names }
@@ -120,22 +122,27 @@ public final class Player {
     /// The number of a mouth shape from a name such as "PP" or a phonetic letter.
     public func viseme(named name: String) -> Int? { (face.visemeNames[name.lowercased()] as? NSNumber)?.intValue ?? face.ipa[name].map { Int($0[0]) } }
 
-    /// Mouth shapes with their times in seconds, as speech synthesizers give them. The times must increase.
+    /// Moves the lips with a voice: mouth shapes with their times in seconds, as speech synthesizers give them, in order.
     /// With a clock, a function that says how far your sound is in seconds, the lips follow it, wait for it, and pause and end with it.
     public func speak(_ timed: [(viseme: Int, at: Double)], length: Double = 0, clock: (() -> Double)? = nil) {
-        let list = timed.enumerated().map { i, x -> Cue in
-            let to = i + 1 < timed.count ? timed[i + 1].at : max(length, x.at + 0.14)
-            return Cue(id: x.viseme, strength: 1, stress: 0, from: x.at, to: x.viseme == 0 ? to : min(to, x.at + 0.45))
-        }
-        talk(Line(list: list, length: max(length, (list.last?.to ?? 0) + 0.18))); sound = clock
+        let none = Line(list: [], length: 0)
+        talk(reader.timed(timed.map { (reader.piece($0.viseme, none), $0.at) }, length)); sound = clock
+    }
+    /// The same with phonetic text: one letter, a whole word, or marks and pauses between them. Names such as "PP" work too.
+    public func speak(_ timed: [(sound: String, at: Double)], length: Double = 0, clock: (() -> Double)? = nil) {
+        var before = Line(list: [], length: 0)
+        talk(reader.timed(timed.map { before = reader.piece($0.sound, before); return (before, $0.at) }, length)); sound = clock
     }
     /// Adds a language to mime(), from a .lang file or its bytes. Returns its code.
     @discardableResult public func learn(contentsOf url: URL) throws -> String { try learn(Data(contentsOf: url)) }
     @discardableResult public func learn(_ data: Data) throws -> String { try reader.learn(data) }
     /// The languages that mime() can read now. English is always there.
     public var languages: [String] { reader.languages.map(\.code) }
-    /// Moves the lips to a text, without a sound. For a voice use speak(). The language is "en" or one from learn(), or "ipa" for any language in the phonetic alphabet.
-    public func mime(_ text: String, _ lang: String = "auto", rate: Double = 1) throws { talk(reader.cues(lang == "ipa" ? text : try reader.ipa(text, lang), rate)) }
+    /// Moves the lips to a text. It makes no sound. The language is "en" or one from learn(), or "ipa" for any language in the phonetic alphabet.
+    /// If your voice doesn't tell the times that speak() needs, the lips can still go along with it: pass its length in seconds, and a clock as for speak().
+    public func mime(_ text: String, _ lang: String = "auto", rate: Double = 1, length: Double = 0, clock: (() -> Double)? = nil) throws {
+        talk(reader.cues(lang == "ipa" ? text : try reader.ipa(text, lang), rate).fit(length)); sound = clock
+    }
     private func talk(_ l: Line) {
         if tour >= 0 || loop { express("neutral") }
         hush(); held = nil; line = l; lineAt = 0; heard = 0; quiet = 0
@@ -144,6 +151,14 @@ public final class Player {
     /// Ends the speech, a held mouth shape or a demo.
     public func stop() { hush(); held = nil; tour = -1 }
     public var speaking: Bool { line != nil }
+    /// How far the mouth is open now: 0 is closed, a wide "ah" about 0.45, a yawn 1. For a glow or a ring that moves with the face.
+    public var mouthOpen: Double { clamp(weights[jawOpen] - weights[mouthClose], 0, 1) }
+    /// How strong a shape is now, by the names that shape() takes. Without L or R it is the average of both sides.
+    public func weight(_ name: String) -> Double {
+        let found = (face.shapes.contains(name) ? [name] : [name + "L", name + "R"]).compactMap { face.shapes.firstIndex(of: $0) }
+        precondition(!found.isEmpty, "Unknown shape \"\(name)\"")
+        return found.reduce(0) { $0 + weights[$1] } / Double(found.count)
+    }
 
     /// Turns the head: left and right, up and down, in radians.
     public func turn(_ yaw: Double, _ pitch: Double = 0, smoothly: Bool = true) {
@@ -194,7 +209,7 @@ public final class Player {
             if c.to < t - 0.16 { continue }
             if c.from > t + 0.16 { break }
             let v = face.visemes[c.id], d = t < c.from ? c.from - t : t > c.to ? t - c.to : 0
-            let w = v.hold * exp(-(d / 0.05) * (d / 0.05)), g = v.to.isEmpty ? 0 : clamp(((t - c.from) / (c.to - c.from) - 0.3) / 0.5, 0, 1)
+            let w = v.hold * exp(-(d / 0.05) * (d / 0.05)), g = v.to.isEmpty ? 0 : clamp(((t - c.from) / max(1e-9, c.to - c.from) - 0.3) / 0.5, 0, 1)
             add(&out, v.pose, (1 - g) * c.strength * w); add(&out, v.to, g * c.strength * w)
             total += w
             if d == 0 && c.stress > 0 { stress = c.stress }
@@ -474,7 +489,7 @@ public final class Player {
         }
         // where to read each result of the animation; nil keeps the plain value
         let get: [UnsafeMutablePointer<Double>?] = m.map { m in (0..<15).map { m.out[$0] >= 0 ? slots[m.out[$0]].p : $0 < 6 ? slots[$0].p : nil } } ?? []
-        let near = self.near, far = self.far, mono = self.mono, lift = self.lift
+        let near = self.near, far = self.far, mono = self.mono, lift = self.lift, mid = self.mid ?? (0..<3).map { (near[$0] + far[$0]) / 2 }
         var n = 0
         for i in 0..<N {
             let alive = visible[i]
@@ -497,7 +512,7 @@ public final class Player {
                 switch dye {
                 case .photo: c = pow(C[i * 3 + j], 0.96) * 1.12 + 0.035
                 case .mono: c = mono[j] * (0.16 + 1.05 * lum)
-                case .depth: c = (far[j] + (near[j] - far[j]) * D) * (0.5 + 0.75 * lum)
+                case .depth: c = (D < 0.5 ? far[j] + (mid[j] - far[j]) * D * 2 : mid[j] + (near[j] - mid[j]) * (D * 2 - 1)) * (0.5 + 0.75 * lum)
                 }
                 if dyed != 0 { c += ((get[12 + j]?[i] ?? 1) * (0.3 + 0.85 * lum) - c) * dyed }
                 out[o + 3 + j] = clamp(c * bright, 0, 1)

@@ -1,6 +1,6 @@
 [package]
 name = "mascaron-maker"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
 rust-version = "1.85"
 description = "Turn a portrait photo into an animated 3D face made of dots"

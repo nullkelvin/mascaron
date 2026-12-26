@@ -34,10 +34,11 @@
  *
  * Talking. mime() moves the lips without a sound, speak() goes with a voice. Each returns a promise that resolves when the line ends.
  *   face.mime('Nice to meet you', { lang: 'en' }); // without a sound; { rate: 1.2 } is faster
+ *   face.mime('Nice to meet you', { lang: 'en', audio }); // along with a voice that has no timing; or { clock, length }
  *   await Mascaron.learn('ro.lang');              // other languages come as small files
  *   face.mime('Bună ziua!', { lang: 'ro' });
  *   face.mime('bɔ̃ʒuʁ', { lang: 'ipa' });          // any language, as phonetic text
- *   face.speak([{ sound: 'ʃ', at: 0.12 }, ...]);  // timed sounds, seconds; { viseme: 0-21 or 'PP' } works too
+ *   face.speak([['ʃ', 0.12], ['həˈloʊ', 0.4]]);   // timed phonetic text, seconds; 0-21 or 'PP' works too, and { sound, at }
  *   face.speak(Mascaron.azure(events), { audio }); // Azure viseme events: starts an <audio> element, and the lips follow it
  *   face.speak(shapes, { clock: () => seconds });  // any other sound: say how far it is, in seconds
  *   face.viseme(16);  face.viseme(null);          // hold one of the 22 mouth shapes, for live streams; let go
@@ -129,6 +130,7 @@
     mono: [0.80, 0.93, 0.92], // 'mono' mode: colour of all dots
     near: [1.00, 0.80, 0.62], // 'depth' mode: colour of the closest dots
     far: [0.16, 0.36, 0.44],  // 'depth' mode: colour of the furthest dots
+    mid: null,             // 'depth' mode: a colour halfway between them, null for none
     seed: null,            // a number from 1 to 2147483646 makes blinks and small movements repeat exactly
     sway: true,            // slow idle rotation until the user drags
     intro: true,           // how the dots arrive at the start: any animation of Mascaron.animations.enter or .exit, true for 'gather', false for none
@@ -146,7 +148,7 @@
   // Settings as given, with their colours as [r, g, b]. null brings a colour back to its default.
   function readSettings(given) {
     const next = Object.assign({}, given);
-    for (const n of ['mono', 'near', 'far', 'background']) if (n in next) next[n] = next[n] === null || next[n] === undefined ? DEFAULTS[n] : rgb(next[n]);
+    for (const n of ['mono', 'near', 'far', 'mid', 'background']) if (n in next) next[n] = next[n] === null || next[n] === undefined ? DEFAULTS[n] : rgb(next[n]);
     return next;
   }
   const MAX_YAW = 1.15, MAX_PITCH = 0.7;
@@ -470,7 +472,7 @@
     attribute vec2 aLive;               // x: visible 0-1, y: change in light as the skin bends
     uniform mat3 uRot;
     uniform float uZoom, uAspect, uPx, uDot, uMode, uLift;
-    uniform vec3 uMono, uNear, uFar;
+    uniform vec3 uMono, uNear, uFar, uMid;
     varying vec3 vCol; varying float vA;
     ${MOVE_CODE}
     void main() {
@@ -486,7 +488,7 @@
       float facing = mix(dot(n, normalize(vec3(-p.xy, w))), 1., loose);
       float depth = smoothstep(-.75, .8, aPos.z);
       vec3 photo = pow(aCol, vec3(.96)) * 1.12 + .035;
-      vCol = uMode < .5 ? photo : uMode < 1.5 ? uMono * (.16 + 1.05 * lum) : mix(uFar, uNear, depth) * (.5 + .75 * lum);
+      vCol = uMode < .5 ? photo : uMode < 1.5 ? uMono * (.16 + 1.05 * lum) : (depth < .5 ? mix(uFar, uMid, depth * 2.) : mix(uMid, uNear, depth * 2. - 1.)) * (.5 + .75 * lum);
       vCol = mix(vCol, tint * (.3 + .85 * lum), dye);
       vCol = min(vCol * (.72 + .28 * smoothstep(0., .8, facing)) * aLive.y * (1. + glow), 1.);
       vA = clamp(fade, 0., 1.) * smoothstep(-.12, .12, facing) * smoothstep(0., .6, aLive.x);
@@ -809,7 +811,7 @@
     function load() {
       prog = program(gl); u = {}; buffers = [];
       gl.useProgram(prog);
-      ['uRot', 'uZoom', 'uAspect', 'uPx', 'uDot', 'uMode', 'uLift', 'uMono', 'uNear', 'uFar', 'uMove', 'uK', 'uClock', 'uBox']
+      ['uRot', 'uZoom', 'uAspect', 'uPx', 'uDot', 'uMode', 'uLift', 'uMono', 'uNear', 'uFar', 'uMid', 'uMove', 'uK', 'uClock', 'uBox']
         .forEach(n => { u[n] = gl.getUniformLocation(prog, n); });
       posBuffer = attribute('aPos', 3, rig.pos, true);
       liveBuffer = attribute('aLive', 2, rig.live, true);
@@ -1055,7 +1057,7 @@
       gl.uniform1f(u.uMode, o.mode in MODES ? MODES[o.mode] : 1); gl.uniform1f(u.uLift, lift);
       const high = 1 / (0.76 * o.zoom * Math.min(1, W / H / 0.98)), k01 = act ? Math.min(1, act.t / act.length) : 0;
       gl.uniform1i(u.uMove, act ? act.id : 0); gl.uniform1f(u.uK, act && act.way === 'enter' ? 1 - k01 : k01); gl.uniform1f(u.uClock, act ? act.clock : 0); gl.uniform2f(u.uBox, high * W / H, high);
-      gl.uniform3fv(u.uMono, o.mono); gl.uniform3fv(u.uNear, o.near); gl.uniform3fv(u.uFar, o.far);
+      gl.uniform3fv(u.uMono, o.mono); gl.uniform3fv(u.uNear, o.near); gl.uniform3fv(u.uFar, o.far); gl.uniform3fv(u.uMid, o.mid || o.near.map((v, i) => (v + o.far[i]) / 2));
       if (act || !gone) gl.drawArrays(gl.POINTS, 0, data.count);
     }
 
@@ -1197,9 +1199,19 @@
       get options() { return Object.assign({}, o); },
       express, demo,
       get speaking() { return !!line; },
+      get mouthOpen() { return Math.max(0, Math.min(1, weights.jawOpen - weights.mouthClose)); },   // 0 is closed, a wide "ah" about 0.45, a yawn 1
+      weight(name) {
+        const w = name in weights ? weights[name] : name + 'L' in weights ? (weights[name + 'L'] + weights[name + 'R']) / 2 : NaN;
+        if (w !== w) throw new Error('Unknown shape "' + name + '"');
+        return w;
+      },
       blink() { blink('both'); },
       wink(side) { blink(side === 'left' ? 'left' : 'right', 0.28); },
-      mime(text, opts) { return talk(read(String(text), opts)); },
+      mime(text, opts) {
+        const next = fit(read(String(text), opts), opts && opts.length), audio = opts && opts.audio;
+        if (audio && !(opts.length > 0)) { const known = () => fit(next, audio.duration); if (audio.readyState > 0) known(); else audio.addEventListener('loadedmetadata', known, { once: true }); }
+        return talk(next, opts);
+      },
       speak(sounds, opts) { return talk(readTimed(sounds, opts && opts.length), opts); },
       viseme(id, strength) {
         if (id === null || id === undefined) { held = null; wake(); return; }

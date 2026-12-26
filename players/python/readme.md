@@ -41,7 +41,8 @@ player.mime("Nice to meet you!", "en")  # moves the lips, silently
 player.learn("ro.lang")                 # 41 more languages, a small file each
 player.mime("Bună ziua!", "ro")
 player.mime("bɔ̃ʒuʁ", "ipa")             # or phonetic text from any other tool
-player.speak(shapes, clock=lambda: sound.position() / 1000)  # a real voice, lips in step
+player.speak(sounds, clock=lambda: sound.position() / 1000)  # a real voice, lips in step: mouth shapes or phonetic text with times
+player.mime("Hello!", "en", length=seconds, clock=lambda: sound.position() / 1000)  # a voice without times
 player.follow(0.6, 0.4)                 # eyes and head follow a point
 player.exit("shatter")                  # 27 dot animations
 ```

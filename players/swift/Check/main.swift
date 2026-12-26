@@ -21,6 +21,12 @@ func tell(_ a: [Any]) {
     case "look": if none { p.lookAround() } else { p.look(num(a[2]), num(a[3])) }
     case "follow": if none { p.lookAround() } else { p.follow(num(a[2]), num(a[3])) }
     case "viseme": if none { p.releaseMouth() } else { p.viseme(Int(num(a[2])), num(a[3])) }
+    case "sounds", "mimeTo":
+        var clock: (() -> Double)?
+        if !(a.last! is NSNull) { let at = nums(a.last!); var i = -1; clock = { i += 1; return at[min(i, at.count - 1)] } }
+        let length = num(a[a.count - 2])
+        if a[1] as! String == "mimeTo" { try! p.mime(a[2] as! String, a[3] as! String, length: length, clock: clock) }
+        else { p.speak((a[2] as! [[Any]]).map { (sound: $0[0] as! String, at: num($0[1])) }, length: length, clock: clock) }
     case "speak", "voice":
         var clock: (() -> Double)?
         if a.count > 4 { let at = nums(a[4]); var i = -1; clock = { i += 1; return at[min(i, at.count - 1)] } }
@@ -38,6 +44,7 @@ for n in 0..<Int(num(script["frames"])) {
     let m = dict(moments[k]), turn = nums(m["turn"]), dots = m["dots"] as! [Any]
     k += 1
     if p.speaking != (m["speaking"] as! Bool) { worst = 1 }
+    for (a, b) in zip([p.mouthOpen, p.weight("smile"), p.weight("lipsShut")], nums(m["mouth"])) { near(a, b) }
     for i in 0..<9 { near(p.turnedBy[i], turn[i]) }
     for (i, d) in which.enumerated() { let w = nums(dots[i]); for j in 0..<3 { near(p.pos[d * 3 + j], w[j]) }; near(p.visible[d], w[3]); near(p.light[d], w[4]) }
 }
@@ -49,6 +56,7 @@ let pictures = json("pictures"), cases = pictures["cases"] as! [Any]
 for x in cases {
     let c = dict(x), q = Player(face, seed: Int(num(pictures["seed"])), mode: DotMode(rawValue: c["mode"] as! String)!), move = c["move"] as! String, mean = nums(c["mean"]), light = nums(c["light"])
     q.background = [0.2, 0.4, 0.6]
+    q.mid = c["mid"].map { nums($0) }
     q.express("smile")
     for _ in 0..<30 { q.step(1 / 60) }
     switch face.moves[move]?.group { case "enter": q.enter(move); case "exit": q.exit(move); case "fun": q.animate(move); default: break }

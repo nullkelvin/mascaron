@@ -1,6 +1,6 @@
 [package]
 name = "mascaron-iced"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
 rust-version = "1.88"
 description = "An iced widget that shows a living face made of dots"
@@ -14,7 +14,7 @@ include = ["src/**/*.rs", "examples/**/*.rs", "readme.md", "LICENSE"]
 
 [dependencies]
 iced_widget = { version = "0.14", default-features = false, features = ["advanced", "image"] }
-mascaron = { version = "0.2.0", path = ".." }
+mascaron = { version = "0.3.0", path = ".." }
 
 [dev-dependencies]
 iced = "0.14"

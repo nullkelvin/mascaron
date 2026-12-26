@@ -10,8 +10,8 @@ The photo stays on the device. There is no server, no account and no download la
 |---|---|
 | JavaScript | `npm install mascaron-maker` |
 | Swift | the same package as the player, `https://github.com/nullkelvin/mascaron`, product `MascaronMaker` |
-| Kotlin, Android | `implementation("dev.mascaron:mascaron-maker-android:0.2.0")` |
-| Java | `implementation("dev.mascaron:mascaron-maker:0.2.0")` |
+| Kotlin, Android | `implementation("dev.mascaron:mascaron-maker-android:0.3.0")` |
+| Java | `implementation("dev.mascaron:mascaron-maker:0.3.0")` |
 | C# | `dotnet add package Mascaron.Maker` |
 | Dart | `dart pub add mascaron_maker`, or `flutter pub add mascaron_maker` |
 | Rust | `cargo add mascaron-maker` |
@@ -22,7 +22,7 @@ With CMake:
 
 ```cmake
 include(FetchContent)
-FetchContent_Declare(mascaron_maker GIT_REPOSITORY https://github.com/nullkelvin/mascaron GIT_TAG 0.2.0 GIT_SHALLOW ON SOURCE_SUBDIR maker/c)
+FetchContent_Declare(mascaron_maker GIT_REPOSITORY https://github.com/nullkelvin/mascaron GIT_TAG 0.3.0 GIT_SHALLOW ON SOURCE_SUBDIR maker/c)
 FetchContent_MakeAvailable(mascaron_maker)
 target_link_libraries(app PRIVATE mascaron::maker)
 ```

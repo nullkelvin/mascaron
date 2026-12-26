@@ -261,10 +261,11 @@ class Reader:
             raise ValueError(f'{own.name} can\'t be read in this alphabet. Choose another language, or pass phonetic text with the language "ipa"')
         return re.sub(" ([.,])", r"\1", " ".join(s for s in out if s))
 
-    def cues(self, ipa, rate=1):
-        """Sounds to mouth shapes in time: (shape, strength, stress, from, to)."""
-        s = re.sub("[\u0361\u035c]", "", unicodedata.normalize("NFD", ipa).replace("c\u0327", "ç"))
-        table, out, t, stress, fresh, i = self.b["ipa"], [], 0, False, True, 0
+    def cues(self, ipa, rate=1, before=(False, True)):
+        """Sounds to mouth shapes in time: a list of (shape, strength, stress, from, to), its length, and what the next piece has to know."""
+        s = re.sub("[\u0361\u035c]", "", unicodedata.normalize("NFD", ipa.translate(KOKORO)).replace("c\u0327", "ç"))
+        table, out, t, i = self.b["ipa"], [], 0, 0
+        stress, fresh = before
 
         def add(shape, strength, secs, st=0):
             nonlocal t
@@ -282,13 +283,60 @@ class Reader:
                     stress = fresh = False
             elif key in "ˈ'":
                 stress = True
-            elif key in ".!?…‖":
+            elif key in ".!?…‖" and not (key == "." and s[i : i + 1] in table):  # a dot between letters only parts syllables
                 add(0, 1, 0.5)
                 fresh = True
             elif key in ",;:|–—":
                 add(0, 0.8, 0.26)
                 fresh = True
-        return out, t + 0.18
+        return out, t + 0.18, (stress, fresh)
+
+    def piece(self, v, before):
+        """One sound with a time: the number or the name of a mouth shape, or phonetic text of any length. The list is empty for marks alone, such as a stress."""
+        known = self.b["names"].get(v.lower()) if isinstance(v, str) else v
+        if known is not None:
+            if not 0 <= known < len(self.b["visemes"]):
+                raise ValueError(f'Unknown viseme "{v}": use 0 to 21, a name such as "PP" or phonetic text')
+            return [(known, 1, 0, 0, 1)], before
+        out, _, after = self.cues(v, 1, before)
+        if any(c[0] for c in out):
+            _trim(out)
+        elif out or not v.strip():  # a pause or a space
+            out = [(0, 1, 0, 0, 1)]
+        return out, after
+
+    def timed(self, sounds, length):
+        """Sounds with their times, [(sound, at), ...], to mouth shapes in time."""
+        before, items, out = (False, True), [], []
+        for v, at in sorted(sounds, key=lambda x: x[1]):
+            p, before = self.piece(v, before)
+            if p:
+                items.append((p, at))
+        for i, (p, at) in enumerate(items):
+            own, many = p[-1][4], len(p) > 1
+            end = items[i + 1][1] if i + 1 < len(items) else max(length, at + (own if many else 0.14))
+            if many or p[0][0]:  # a shape never lingers: after a long gap the mouth relaxes
+                end = min(end, at + (1.5 * own if many else 0.45))
+            out += [(id, strength, st, at + a / own * (end - at), at + b / own * (end - at)) for id, strength, st, a, b in p]
+        return out, max(length, (out[-1][4] if out else 0) + 0.18)
+
+
+KOKORO = str.maketrans({"A": "eɪ", "I": "aɪ", "O": "oʊ", "W": "aʊ", "Y": "ɔɪ", "Q": "əʊ", "ᵊ": "ə", "ᵻ": "ɪ"})  # Kokoro has letters of its own for some sounds
+
+
+def _trim(cues):  # without the pause at the end
+    while cues and not cues[-1][0]:
+        cues.pop()
+
+
+def _fit(line, length):
+    """Makes a line last as long as its voice."""
+    if not length > 0:
+        return line
+    cues = line[0]
+    _trim(cues)
+    k = length / cues[-1][4] if cues else 1
+    return [(id, strength, st, a * k, b * k) for id, strength, st, a, b in cues], length + 0.18
 
 
 # ---- The player
@@ -297,9 +345,9 @@ class Reader:
 class Player:
     """Moves a face over time. Call step() for every frame, then paint()."""
 
-    def __init__(self, face, seed=None, mode="mono", background=None, sway=True, idle=1.0, blinks=True, glances=True, zoom=1.0, dot_size=1.0):
+    def __init__(self, face, seed=None, mode="mono", background=None, sway=True, idle=1.0, blinks=True, glances=True, zoom=1.0, dot_size=1.0, mid=None):
         self.face, self.b, b = face, face.behaviour, face.behaviour
-        self.mode, self.background, self.sway, self.idle, self.blinks, self.glances, self.zoom, self.dot_size = mode, background, sway, idle, blinks, glances, zoom, dot_size
+        self.mode, self.background, self.sway, self.idle, self.blinks, self.glances, self.zoom, self.dot_size, self.mid = mode, background, sway, idle, blinks, glances, zoom, dot_size, mid
         self.mono, self.near, self.far, self.aspect = (0.80, 0.93, 0.92), (1, 0.80, 0.62), (0.16, 0.36, 0.44), 1.0
         n, self.S, self.use = face.count, len(b["shapes"]), b["use"]
         self.reader, self.expressions, self.animations = Reader(b), list(b["expressions"]), list(b["moves"])
@@ -419,14 +467,11 @@ class Player:
         return n
 
     def speak(self, timed, length=0, clock=None):
-        """Mouth shapes with their times in seconds, as speech synthesizers give them: [(viseme, at), ...].
+        """Moves the lips with a voice: sounds with their times in seconds, as speech synthesizers give them, [(sound, at), ...].
 
+        A sound is a mouth shape, 0 to 21 or a name such as "PP", or phonetic text: one letter, a whole word, or marks and pauses between them.
         With a clock, a function that says how far your sound is in seconds, the lips follow it, wait for it, and pause and end with it."""
-        items, out = sorted(((self._viseme(v), at) for v, at in timed), key=lambda x: x[1]), []
-        for i, (id, at) in enumerate(items):
-            end = items[i + 1][1] if i + 1 < len(items) else max(length, at + 0.14)
-            out.append((id, 1, 0, at, min(end, end if id == 0 else at + 0.45)))
-        self._talk((out, max(length, (out[-1][4] if out else 0) + 0.18)))
+        self._talk(self.reader.timed(timed, length))
         self.sound = clock
 
     def learn(self, file):
@@ -441,9 +486,12 @@ class Player:
         """The languages that mime() can read now. English is always there."""
         return list(self.reader.languages)
 
-    def mime(self, text, lang="auto", rate=1):
-        """Moves the lips to a text, without a sound. For a voice use speak(). The language is "en" or one from learn(), or "ipa" for any language in the phonetic alphabet."""
-        self._talk(self.reader.cues(text if lang == "ipa" else self.reader.ipa(text, lang), rate))
+    def mime(self, text, lang="auto", rate=1, length=0, clock=None):
+        """Moves the lips to a text. It makes no sound. The language is "en" or one from learn(), or "ipa" for any language in the phonetic alphabet.
+
+        If your voice doesn't tell the times that speak() needs, the lips can still go along with it: pass its length in seconds, and a clock as for speak()."""
+        self._talk(_fit(self.reader.cues(text if lang == "ipa" else self.reader.ipa(text, lang), rate), length))
+        self.sound = clock
 
     def _talk(self, line):
         if self.tour >= 0 or self.loop:
@@ -462,6 +510,19 @@ class Player:
     @property
     def speaking(self):
         return self.line is not None
+
+    @property
+    def mouth_open(self):
+        """How far the mouth is open now: 0 is closed, a wide "ah" about 0.45, a yawn 1. For a glow or a ring that moves with the face."""
+        return clamp(float(self.weights[self.use["jawOpen"]] - self.weights[self.use["mouthClose"]]), 0, 1)
+
+    def weight(self, name):
+        """How strong a shape is now, by the names that shape() takes. Without L or R it is the average of both sides."""
+        names = self.b["shapes"]
+        both = [name] if name in names else [name + "L", name + "R"]
+        if not all(n in names for n in both):
+            raise ValueError(f'Unknown shape "{name}"')
+        return float(sum(self.weights[names.index(n)] for n in both)) / len(both)
 
     def turn(self, yaw, pitch=0, smoothly=True):
         """Turns the head: left and right, up and down, in radians."""
@@ -531,7 +592,7 @@ class Player:
             if a > t + 0.16:
                 break
             v, d = self.b["visemes"][id], a - t if t < a else t - b if t > b else 0
-            w, g = v["hold"] * math.exp(-((d / 0.05) ** 2)), clamp(((t - a) / (b - a) - 0.3) / 0.5, 0, 1) if v["to"] else 0
+            w, g = v["hold"] * math.exp(-((d / 0.05) ** 2)), clamp(((t - a) / max(1e-9, b - a) - 0.3) / 0.5, 0, 1) if v["to"] else 0
             self._add(out, v["pose"], (1 - g) * strength * w)
             self._add(out, v["to"], g * strength * w)
             total += w
@@ -587,7 +648,7 @@ class Player:
 
     def _hear(self, dt):
         """How far the line is: by its own time, or as far as its sound."""
-        shapes, length = self.line
+        shapes, length = self.line[:2]
         self.hearing = True
         if self.sound is None:
             self.line_at += dt
@@ -841,11 +902,12 @@ class Player:
         alpha = np.clip(fade, 0, 1) * ramp(facing, -0.12, 0.12) * ramp(self.visible[i], 0, 0.6)
         bright = (0.72 + 0.28 * ramp(facing, 0, 0.8)) * self.light[i] * (1 + glow)
         deep, out = ramp(self.pos[i, 2], -0.75, 0.8), np.empty((len(i), 8))
+        mid = self.mid or [(a + b) / 2 for a, b in zip(self.near, self.far)]  # depth mode can go through a third colour
         for c in range(3):
             if self.mode == "photo":
                 q = color[:, c] ** 0.96 * 1.12 + 0.035
             elif self.mode == "depth":
-                q = (self.far[c] + (self.near[c] - self.far[c]) * deep) * (0.5 + 0.75 * lum)
+                q = np.where(deep < 0.5, self.far[c] + (mid[c] - self.far[c]) * deep * 2, mid[c] + (self.near[c] - mid[c]) * (deep * 2 - 1)) * (0.5 + 0.75 * lum)
             else:
                 q = self.mono[c] * (0.16 + 1.05 * lum)
             out[:, 3 + c] = np.clip((q + (np.asarray(tint[c]) * (0.3 + 0.85 * lum) - q) * dyed) * bright, 0, 1)

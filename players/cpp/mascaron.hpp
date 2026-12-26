@@ -291,7 +291,23 @@ private:
 // ---- Text and sounds -----------------------------------------------------------------------------------------
 
 struct Cue { int id; double strength; int stress; double from, to; };
-struct Line { std::vector<Cue> list; double length = 0; };
+struct Line {
+    std::vector<Cue> list;
+    double length = 0;
+    bool stress = false, fresh = true;   // what the next piece has to know
+
+    /// Without the pause at the end.
+    void trim() { while (!list.empty() && list.back().id == 0) list.pop_back(); }
+    /// Makes the line last as long as its voice.
+    Line fit(double seconds) && {
+        if (!(seconds > 0)) return std::move(*this);
+        trim();
+        const double k = list.empty() ? 1 : seconds / list.back().to;
+        for (auto& c : list) { c.from *= k; c.to *= k; }
+        length = seconds + 0.18;
+        return std::move(*this);
+    }
+};
 
 inline std::wstring wide(const std::string& s) {
     std::wstring o;
@@ -463,12 +479,15 @@ public:
         return narrow(o);
     }
 
-    Line cues(const std::string& ipa, double rate) const {
+    /// Sounds to mouth shapes in time. It can go on from the piece before.
+    Line cues(const std::string& ipa, double rate, const Line& before = {}) const {
+        // Kokoro has letters of its own for some sounds
+        static const std::map<wchar_t, const wchar_t*> kokoro{{L'A', L"e\u026a"}, {L'I', L"a\u026a"}, {L'O', L"o\u028a"}, {L'W', L"a\u028a"}, {L'Y', L"\u0254\u026a"}, {L'Q', L"\u0259\u028a"}, {L'\u1d4a', L"\u0259"}, {L'\u1d7b', L"\u026a"}};
         std::wstring s;
-        for (wchar_t c : wide(ipa)) { const size_t k = std::wstring(L"\u00e3\u00f5\u1ebd\u0129\u0169").find(c); if (k != std::wstring::npos) s += L"aoeiu"[k]; else if (c == L'\u0327' && !s.empty() && s.back() == L'c') s.back() = L'\u00e7'; else if (c != L'\u0361' && c != L'\u035c') s += c; }
+        for (wchar_t c : wide(ipa)) { const size_t k = std::wstring(L"\u00e3\u00f5\u1ebd\u0129\u0169").find(c); if (k != std::wstring::npos) s += L"aoeiu"[k]; else if (c == L'\u0327' && !s.empty() && s.back() == L'c') s.back() = L'\u00e7'; else if (kokoro.count(c)) s += kokoro.at(c); else if (c != L'\u0361' && c != L'\u035c') s += c; }
         Line o;
         double t = 0;
-        bool stress = false, fresh = true;
+        bool stress = before.stress, fresh = before.fresh;
         for (size_t i = 0; i < s.size();) {
             size_t n = 1;
             for (size_t k = 3; k > 1; k--) if (i + k <= s.size() && f->ipa.count(narrow(s.substr(i, k)))) { n = k; break; }
@@ -483,13 +502,47 @@ public:
                 c.id = int(h[0]); c.strength = h[1] * (strong ? 1.12 : 1); secs = h[2] * (i < s.size() && s[i] == L'\u02d0' ? 1.45 : 1) * (strong ? 1.2 : 1); c.stress = strong ? (fresh ? 2 : 1) : 0;
                 if (strong) stress = fresh = false;
             } else if (key == L"\u02c8" || key == L"'") { stress = true; continue; }
+            else if (key == L"." && i < s.size() && f->ipa.count(narrow(s.substr(i, 1)))) continue;   // it only parts syllables
             else if (std::wstring(L".!?\u2026\u2016").find(key) != std::wstring::npos) { secs = 0.5; fresh = true; }
             else if (std::wstring(L",;:|\u2013\u2014").find(key) != std::wstring::npos) { c.strength = 0.8; secs = 0.26; fresh = true; }
             else continue;
             c.to = t += secs / rate;
             o.list.push_back(c);
         }
-        o.length = t + 0.18;
+        o.length = t + 0.18; o.stress = stress; o.fresh = fresh;
+        return o;
+    }
+
+    /// One sound with a time: the number or the name of a mouth shape, or phonetic text of any length. The line is empty for marks alone, such as a stress.
+    Line piece(int id, const Line& before) const {
+        if (id < 0 || size_t(id) >= f->visemes.size()) throw std::invalid_argument("Unknown viseme " + std::to_string(id));
+        return {{{id, 1, 0, 0, 1}}, 1, before.stress, before.fresh};
+    }
+    Line piece(const std::string& text, const Line& before) const {
+        std::string name = text;
+        for (char& c : name) if (c >= 'A' && c <= 'Z') c = char(c + 32);
+        const Json& known = f->names[name];
+        if (known.kind == Json::Number) return piece(known.whole(), before);
+        Line l = cues(text, 1, before);
+        const bool pause = !l.list.empty() || text.find_first_not_of(" \t\r\n") == std::string::npos;
+        l.trim();
+        if (l.list.empty() && pause) l.list = piece(0, before).list;
+        return l;
+    }
+    /// Sounds with their times to mouth shapes in time.
+    template <class Sound> Line timed(const std::vector<std::pair<Sound, double>>& sounds, double length) const {
+        std::vector<std::pair<std::vector<Cue>, double>> parts;
+        Line before, o;
+        for (auto& x : sounds) { before = piece(x.first, before); if (!before.list.empty()) parts.emplace_back(before.list, x.second); }
+        for (size_t i = 0; i < parts.size(); i++) {
+            const auto& p = parts[i].first;
+            const bool many = p.size() > 1;
+            const double at = parts[i].second, own = p.back().to;
+            double end = i + 1 < parts.size() ? parts[i + 1].second : std::max(length, at + (many ? own : 0.14));
+            if (many || p.back().id != 0) end = std::min(end, at + (many ? 1.5 * own : 0.45));   // a shape never lingers: after a long gap the mouth relaxes
+            for (auto& c : p) o.list.push_back({c.id, c.strength, c.stress, at + c.from / own * (end - at), at + c.to / own * (end - at)});
+        }
+        o.length = std::max(length, (o.list.empty() ? 0 : o.list.back().to) + 0.18);
         return o;
     }
 
@@ -535,6 +588,8 @@ public:
     /// Colours from 0 to 1. Without a background it is see-through.
     Color mono{0.80, 0.93, 0.92}, near_{1, 0.80, 0.62}, far_{0.16, 0.36, 0.44};
     std::optional<Color> background;
+    /// A colour halfway between near_ and far_ for depth mode. Without it they blend directly.
+    std::optional<Color> mid;
     double zoom = 1, dotSize = 1, idle = 1;
     bool sway = true, blinks = true, glances = true;
     const std::shared_ptr<const Face> face;
@@ -627,13 +682,14 @@ public:
         if (hit == face->ipa.end()) throw std::invalid_argument("Unknown viseme \"" + name + "\"");
         return int(hit->second[0]);
     }
-    /// Mouth shapes with their times in seconds, as speech synthesizers give them. The times must increase.
+    /// Moves the lips with a voice: mouth shapes with their times in seconds, as speech synthesizers give them, in order.
     /// With a clock, a function that says how far your sound is in seconds, the lips follow it, wait for it, and pause and end with it.
     void speak(const std::vector<std::pair<int, double>>& timed, double length = 0, std::function<double()> clock = {}) {
-        Line l;
-        for (size_t i = 0; i < timed.size(); i++) { const double from = timed[i].second, to = i + 1 < timed.size() ? timed[i + 1].second : std::max(length, from + 0.14); l.list.push_back({timed[i].first, 1, 0, from, timed[i].first == 0 ? to : std::min(to, from + 0.45)}); }
-        l.length = std::max(length, (l.list.empty() ? 0 : l.list.back().to) + 0.18);
-        talk(l); sound = std::move(clock);
+        talk(reader.timed(timed, length)); sound = std::move(clock);
+    }
+    /// The same with phonetic text (UTF-8): one letter, a whole word, or marks and pauses between them. Names such as "PP" work too.
+    void speak(const std::vector<std::pair<std::string, double>>& timed, double length = 0, std::function<double()> clock = {}) {
+        talk(reader.timed(timed, length)); sound = std::move(clock);
     }
     /// Adds a language to mime(), from a .lang file or its bytes. Returns its code.
     std::string learn(const std::string& path) {
@@ -644,11 +700,22 @@ public:
     std::string learn(const std::vector<uint8_t>& file) { return reader.learn(file); }
     /// The languages that mime() can read now. English is always there.
     std::vector<std::string> languages() const { std::vector<std::string> o; for (auto& l : reader.languages) o.push_back(l->code); return o; }
-    /// Moves the lips to a text (UTF-8), without a sound. For a voice use speak(). The language is "en" or one from learn(), or "ipa" for any language in the phonetic alphabet.
-    void mime(const std::string& text, const std::string& lang = "auto", double rate = 1) { talk(reader.cues(lang == "ipa" ? text : reader.ipa(text, lang), rate)); }
+    /// Moves the lips to a text (UTF-8). It makes no sound. The language is "en" or one from learn(), or "ipa" for any language in the phonetic alphabet.
+    /// If your voice doesn't tell the times that speak() needs, the lips can still go along with it: pass its length in seconds, and a clock as for speak().
+    void mime(const std::string& text, const std::string& lang = "auto", double rate = 1, double length = 0, std::function<double()> clock = {}) {
+        talk(reader.cues(lang == "ipa" ? text : reader.ipa(text, lang), rate).fit(length)); sound = std::move(clock);
+    }
     /// Ends the speech, a held mouth shape or a demo.
     void stop() { hush(); held.reset(); tour = -1; }
     bool speaking() const { return line.has_value(); }
+    /// How far the mouth is open now: 0 is closed, a wide "ah" about 0.45, a yawn 1. For a glow or a ring that moves with the face.
+    double mouthOpen() const { return clamp(weights[jawOpen] - weights[mouthClose], 0, 1); }
+    /// How strong a shape is now, by the names that shape() takes. Without L or R it is the average of both sides.
+    double weight(const std::string& name) const {
+        const int i = face->shape(name), l = face->shape(name + "L"), r = face->shape(name + "R");
+        if (i < 0 && (l < 0 || r < 0)) throw std::invalid_argument("Unknown shape \"" + name + "\"");
+        return i >= 0 ? weights[i] : (weights[l] + weights[r]) / 2;
+    }
     /// Turns the head: left and right, up and down, in radians.
     void turn(double y, double p = 0, bool smoothly = true) {
         const Two to{clamp(y, -1.15, 1.15), clamp(p, -0.7, 0.7)};
@@ -697,6 +764,7 @@ public:
         const double fit = std::min(1.0, aspect / 0.98), tall = 1 / (0.76 * zoom * fit), px = 0.92 * fit * zoom * height * dotSize, scale = 0.76 * fit * zoom;
         const auto R = turnedBy;
         const Nums &C = face->colors, &F = face->normals;
+        const Color half = mid ? *mid : Color{(near_[0] + far_[0]) / 2, (near_[1] + far_[1]) / 2, (near_[2] + far_[2]) / 2};
         auto rotate = [&R](double& x, double& y, double& z) { const double a = x, b = y, c = z; x = R[0] * a + R[3] * b + R[6] * c; y = R[1] * a + R[4] * b + R[7] * c; z = R[2] * a + R[5] * b + R[8] * c; };
         const Move* m = act ? act->move : nullptr;
         const double* get[15] = {};
@@ -730,7 +798,7 @@ public:
             const double bright = (0.72 + 0.28 * ramp(facing, 0, 0.8)) * light[i] * (1 + glow), D = mode == Mode::depth ? ramp(deep, -0.75, 0.8) : 0;
             double rgb[3];
             for (int j = 0; j < 3; j++) {
-                double q = mode == Mode::photo ? std::pow(C[i * 3 + j], 0.96) * 1.12 + 0.035 : mode == Mode::mono ? mono[j] * (0.16 + 1.05 * lum) : (far_[j] + (near_[j] - far_[j]) * D) * (0.5 + 0.75 * lum);
+                double q = mode == Mode::photo ? std::pow(C[i * 3 + j], 0.96) * 1.12 + 0.035 : mode == Mode::mono ? mono[j] * (0.16 + 1.05 * lum) : (D < 0.5 ? far_[j] + (half[j] - far_[j]) * D * 2 : half[j] + (near_[j] - half[j]) * (D * 2 - 1)) * (0.5 + 0.75 * lum);
                 if (dyed != 0) q += (from(12 + j, i, 1) * (0.3 + 0.85 * lum) - q) * dyed;
                 rgb[j] = clamp(q * bright, 0, 1);
             }
@@ -825,7 +893,7 @@ private:
             if (c.to < t - 0.16) continue;
             if (c.from > t + 0.16) break;
             const MouthShape& v = face->visemes[c.id];
-            const double d = t < c.from ? c.from - t : t > c.to ? t - c.to : 0, w = v.hold * std::exp(-(d / 0.05) * (d / 0.05)), g = v.to.empty() ? 0 : clamp(((t - c.from) / (c.to - c.from) - 0.3) / 0.5, 0, 1);
+            const double d = t < c.from ? c.from - t : t > c.to ? t - c.to : 0, w = v.hold * std::exp(-(d / 0.05) * (d / 0.05)), g = v.to.empty() ? 0 : clamp(((t - c.from) / std::max(1e-9, c.to - c.from) - 0.3) / 0.5, 0, 1);
             add(out, v.pose, (1 - g) * c.strength * w); add(out, v.to, g * c.strength * w);
             total += w;
             if (d == 0 && c.stress > 0) stress = c.stress;

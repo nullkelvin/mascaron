@@ -31,7 +31,8 @@ player.mime('Nice to meet you!', 'en');              // moves the lips, silently
 player.learn(await loadLanguage('assets/ro.lang'));  // 41 more languages, a small file each
 player.mime('Bună ziua!', 'ro');
 player.mime('bɔ̃ʒuʁ', 'ipa');                         // or phonetic text from any other tool
-player.speak(shapes, clock: () => sound.position.inMicroseconds / 1e6);  // a real voice, lips in step
+player.speak(sounds, clock: () => sound.position.inMicroseconds / 1e6);  // a real voice, lips in step: mouth shapes or phonetic text with times
+player.mimeAlong('Hello!', 'en', length: seconds, clock: () => sound.position.inMicroseconds / 1e6);  // a voice without times
 player.follow(0.6, 0.4);                             // eyes and head follow a point
 player.exit('shatter');                              // 27 dot animations
 ```

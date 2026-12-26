@@ -5,7 +5,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use crate::face::{Face, Group, Pose};
-use crate::reader::{Line, Reader};
+use crate::reader::{Line, Reader, Sound};
 use crate::{ramp, Error, Result};
 
 /// The colours of the dots.
@@ -16,7 +16,7 @@ pub enum Mode {
     Mono,
     /// Those of the photo.
     Photo,
-    /// By depth, from [`Player::near`] to [`Player::far`].
+    /// By depth, from [`Player::near`] to [`Player::far`], through [`Player::mid`] if there is one.
     Depth,
 }
 
@@ -88,6 +88,8 @@ pub struct Player {
     pub near: Color,
     /// The colour of what is far, for [`Mode::Depth`].
     pub far: Color,
+    /// A colour halfway between them, for [`Mode::Depth`]. Without it they blend directly.
+    pub mid: Option<Color>,
     /// Without a background, the picture is see-through.
     pub background: Option<Color>,
     /// The size of the face in the picture.
@@ -198,6 +200,7 @@ impl Player {
             mono: [0.80, 0.93, 0.92],
             near: [1.0, 0.80, 0.62],
             far: [0.16, 0.36, 0.44],
+            mid: None,
             background: None,
             zoom: 1.0,
             dot_size: 1.0,
@@ -386,7 +389,8 @@ impl Player {
         self.face.names.get(&name.to_lowercase()).copied().or_else(sound).ok_or_else(|| Error::new(format!("Unknown viseme \"{name}\"")))
     }
 
-    /// Moves the lips together with a sound: mouth shapes with their times in seconds, as speech synthesizers give them. The times must increase.
+    /// Moves the lips together with a voice: sounds with their times in seconds, as speech synthesizers give them, in order.
+    /// A sound is a mouth shape, 0 to 21 or a name such as `PP`, or phonetic text: one letter, a whole word, or marks and pauses between them.
     /// The clock says how far your sound is, in seconds. The lips follow it, wait for it, and pause and end with it.
     /// The last shape ends with the length, if you know it.
     ///
@@ -395,12 +399,13 @@ impl Player {
     /// let shapes = [(21, 0.0), (2, 0.09), (19, 0.22)];
     /// let start = std::time::Instant::now(); // or ask your sound
     /// player.speak(&shapes, None, move || start.elapsed().as_secs_f64()).unwrap();
+    /// player.speak(&[("həˈloʊ", 0.1), ("wɜːld", 0.6)], None, move || start.elapsed().as_secs_f64()).unwrap();
     /// ```
-    pub fn speak(&mut self, timed: &[(usize, f64)], length: impl Into<Option<f64>>, clock: impl FnMut() -> f64 + Send + 'static) -> Result<()> {
+    pub fn speak(&mut self, timed: &[(impl Sound, f64)], length: impl Into<Option<f64>>, clock: impl FnMut() -> f64 + Send + 'static) -> Result<()> {
         self.say(timed, length.into().unwrap_or(0.0), Some(Box::new(clock)))
     }
     /// Like [`speak`](Player::speak), without a sound to follow: the lips start now and take their own time. With a length, that is at least so many seconds.
-    pub fn speak_alone(&mut self, timed: &[(usize, f64)], length: impl Into<Option<f64>>) -> Result<()> {
+    pub fn speak_alone(&mut self, timed: &[(impl Sound, f64)], length: impl Into<Option<f64>>) -> Result<()> {
         self.say(timed, length.into().unwrap_or(0.0), None)
     }
 
@@ -417,7 +422,7 @@ impl Player {
         self.reader.languages.iter().map(|l| l.code.as_str())
     }
 
-    /// Moves the lips to a text, without a sound. For a voice use [`speak`](Player::speak).
+    /// Moves the lips to a text, without a sound. For a voice use [`speak`](Player::speak) or [`mime_along`](Player::mime_along).
     ///
     /// The language is `en` or one from [`learn`](Player::learn), `ipa` for any language in the phonetic alphabet,
     /// or `auto` to guess among those that are loaded.
@@ -426,9 +431,26 @@ impl Player {
     }
     /// Like [`mime`](Player::mime), faster or slower. 1 is the normal speed.
     pub fn mime_at(&mut self, text: &str, lang: &str, rate: f64) -> Result<()> {
-        let line = if lang == "ipa" { self.reader.cues(&self.face, text, rate) } else { self.reader.cues(&self.face, &self.ipa(text, lang)?, rate) };
+        let line = self.read(text, lang, rate)?;
         self.talk(line);
         Ok(())
+    }
+    /// Like [`mime`](Player::mime), along with a voice that doesn't tell the times that [`speak`](Player::speak) needs:
+    /// the length of the sound in seconds, if you know it, and a clock as for [`speak`](Player::speak).
+    pub fn mime_along(&mut self, text: &str, lang: &str, length: impl Into<Option<f64>>, clock: impl FnMut() -> f64 + Send + 'static) -> Result<()> {
+        let line = self.read(text, lang, 1.0)?.fit(length.into().unwrap_or(0.0));
+        self.talk(line);
+        self.sound = Some(Box::new(clock));
+        Ok(())
+    }
+    /// Like [`mime`](Player::mime), in so many seconds.
+    pub fn mime_for(&mut self, text: &str, lang: &str, seconds: f64) -> Result<()> {
+        let line = self.read(text, lang, 1.0)?.fit(seconds);
+        self.talk(line);
+        Ok(())
+    }
+    fn read(&self, text: &str, lang: &str, rate: f64) -> Result<Line> {
+        Ok(if lang == "ipa" { self.reader.cues(&self.face, text, rate) } else { self.reader.cues(&self.face, &self.ipa(text, lang)?, rate) })
     }
     /// How [`mime`](Player::mime) reads a text, written in the phonetic alphabet.
     pub fn ipa(&self, text: &str, lang: &str) -> Result<String> {
@@ -444,6 +466,16 @@ impl Player {
     /// Whether the face talks now.
     pub fn speaking(&self) -> bool {
         self.line.is_some()
+    }
+    /// How far the mouth is open now: 0 is closed, a wide "ah" about 0.45, a yawn 1. For a glow or a ring that moves with the face.
+    pub fn mouth_open(&self) -> f64 {
+        let now = |name| self.face.shape(name).map_or(0.0, |i| self.weights[i]);
+        (now("jawOpen") - now("mouthClose")).clamp(0.0, 1.0)
+    }
+    /// How strong a shape is now, by the names that [`shape`](Player::shape) takes. Without `L` or `R` it is the average of both sides.
+    pub fn weight(&self, name: &str) -> Result<f64> {
+        let find = |end: &str| self.face.shape(&format!("{name}{end}")).map(|i| self.weights[i]);
+        find("").or_else(|| Some((find("L")? + find("R")?) / 2.0)).ok_or_else(|| Error::new(format!("Unknown shape \"{name}\"")))
     }
 
     /// Turns the head smoothly: left and right, up and down, in radians.
@@ -581,6 +613,7 @@ impl Player {
 
     fn find(&mut self, face: &Face, width: f64, height: f64) {
         let n = face.count;
+        let half = self.mid.unwrap_or_else(|| std::array::from_fn(|j| (self.near[j] + self.far[j]) / 2.0));
         let fit = (self.aspect / 0.98).min(1.0);
         let tall = 1.0 / (0.76 * self.zoom * fit);
         let px = 0.92 * fit * self.zoom * height * self.dot_size;
@@ -642,7 +675,7 @@ impl Player {
                 let mut q = match self.mode {
                     Mode::Photo => face.colors[i * 3 + j].powf(0.96) * 1.12 + 0.035,
                     Mode::Mono => self.mono[j] * (0.16 + 1.05 * lum),
-                    Mode::Depth => (self.far[j] + (self.near[j] - self.far[j]) * d) * (0.5 + 0.75 * lum),
+                    Mode::Depth => (if d < 0.5 { self.far[j] + (half[j] - self.far[j]) * d * 2.0 } else { half[j] + (self.near[j] - half[j]) * (d * 2.0 - 1.0) }) * (0.5 + 0.75 * lum),
                 };
                 if dyed != 0.0 {
                     q += (get(12 + j, 1.0) * (0.3 + 0.85 * lum) - q) * dyed;
@@ -783,14 +816,8 @@ impl Player {
             _ => self.speech(),
         }
     }
-    fn say(&mut self, timed: &[(usize, f64)], length: f64, clock: Option<Clock>) -> Result<()> {
-        timed.iter().try_for_each(|t| self.known(t.0))?;
-        let mut line = Line::default();
-        for (i, &(id, from)) in timed.iter().enumerate() {
-            let to = timed.get(i + 1).map_or(length.max(from + 0.14), |next| next.1);
-            line.list.push(crate::reader::Cue { id, strength: 1.0, stress: 0, from, to: if id == 0 { to } else { to.min(from + 0.45) } });
-        }
-        line.length = length.max(line.list.last().map_or(0.0, |c| c.to) + 0.18);
+    fn say(&mut self, timed: &[(impl Sound, f64)], length: f64, clock: Option<Clock>) -> Result<()> {
+        let line = Reader::timed(&self.face, timed, length)?;
         self.talk(line);
         self.sound = clock;
         Ok(())
@@ -849,7 +876,7 @@ impl Player {
             let v = &face.visemes[c.id];
             let d = if t < c.from { c.from - t } else { (t - c.to).max(0.0) };
             let w = v.hold * (-(d / 0.05) * (d / 0.05)).exp();
-            let g = if v.to.is_empty() { 0.0 } else { (((t - c.from) / (c.to - c.from) - 0.3) / 0.5).clamp(0.0, 1.0) };
+            let g = if v.to.is_empty() { 0.0 } else { (((t - c.from) / (c.to - c.from).max(1e-9) - 0.3) / 0.5).clamp(0.0, 1.0) };
             add(&mut out, &v.pose, (1.0 - g) * c.strength * w);
             add(&mut out, &v.to, g * c.strength * w);
             total += w;

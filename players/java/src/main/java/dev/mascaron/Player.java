@@ -16,6 +16,8 @@ public final class Player {
     public String mode = "mono";
     /** Colours from 0 to 1. A background of null is see-through. */
     public double[] mono = {0.80, 0.93, 0.92}, near = {1, 0.80, 0.62}, far = {0.16, 0.36, 0.44}, background = null;
+    /** A colour halfway between near and far for depth mode, or null for none. */
+    public double[] mid = null;
     public double zoom = 1, dotSize = 1, idle = 1;
     public boolean sway = true, blinks = true, glances = true;
 
@@ -156,22 +158,18 @@ public final class Player {
         throw new IllegalArgumentException("Unknown viseme \"" + name + "\"");
     }
 
-    /** Mouth shapes with their times in seconds, as speech synthesizers give them. The times must increase. */
+    /** Moves the lips with a voice: mouth shapes with their times in seconds, as speech synthesizers give them, in order. */
     public void speak(int[] visemes, double[] times) { speak(visemes, times, 0, null); }
     /** The same with a sound that you play: the lips follow its clock, wait for it, and pause and end with it. */
     public void speak(int[] visemes, double[] times, Clock clock) { speak(visemes, times, 0, clock); }
     /** The same for a line that lasts at least this long, in seconds. The clock may be null. */
     public void speak(int[] visemes, double[] times, double length, Clock clock) {
-        Reader.Line l = new Reader.Line();
-        double end = 0;
-        for (int i = 0; i < visemes.length; i++) {
-            double from = times[i], to = i + 1 < visemes.length ? times[i + 1] : max(length, from + 0.14);
-            end = visemes[i] == 0 ? to : min(to, from + 0.45);
-            l.list.add(new double[] {visemes[i], 1, 0, from, end});
-        }
-        l.length = max(length, end + 0.18);
-        talk(l); sound = clock;
+        talk(reader.timed(visemes, times, length)); sound = clock;
     }
+    /** The same with phonetic text: one letter, a whole word, or marks and pauses between them. Names such as "PP" work too. */
+    public void speak(String[] sounds, double[] times) { speak(sounds, times, 0, null); }
+    public void speak(String[] sounds, double[] times, Clock clock) { speak(sounds, times, 0, clock); }
+    public void speak(String[] sounds, double[] times, double length, Clock clock) { talk(reader.timed(sounds, times, length)); sound = clock; }
 
     /** Adds a language to mime(), from the bytes of a .lang file. Returns its code. */
     public String learn(byte[] file) throws java.io.IOException { return reader.learn(file); }
@@ -179,10 +177,12 @@ public final class Player {
     /** The languages that mime() can read now. English is always there. */
     public List<String> languages() { return new ArrayList<>(reader.languages.keySet()); }
 
-    /** Moves the lips to a text, without a sound. For a voice use speak(). The language is "en" or one from learn(), or "ipa" for any language in the phonetic alphabet. */
+    /** Moves the lips to a text. It makes no sound. The language is "en" or one from learn(), or "ipa" for any language in the phonetic alphabet. */
     public void mime(String text, String lang) { mime(text, lang, 1); }
     /** A rate of 2 is twice as fast. */
     public void mime(String text, String lang, double rate) { talk(reader.cues(lang.equals("ipa") ? text : reader.ipa(text, lang), rate)); }
+    /** Along with a voice that doesn't tell the times that speak() needs: its length in seconds, or 0 if you don't know it, and a clock as for speak(), or null. */
+    public void mime(String text, String lang, double length, Clock clock) { talk(reader.cues(lang.equals("ipa") ? text : reader.ipa(text, lang), 1).fit(length)); sound = clock; }
     /** The same, and guesses the language from those that are loaded. */
     public void mime(String text) { mime(text, "auto"); }
 
@@ -195,6 +195,14 @@ public final class Player {
     /** Ends the speech, a held mouth shape or a demo. */
     public void stop() { hush(); held = null; tour = -1; }
     public boolean isSpeaking() { return line != null; }
+    /** How far the mouth is open now: 0 is closed, a wide "ah" about 0.45, a yawn 1. For a glow or a ring that moves with the face. */
+    public double getMouthOpen() { return clamp(weights[jawOpen] - weights[mouthClose], 0, 1); }
+    /** How strong a shape is now, by the names that shape() takes. Without L or R it is the average of both sides. */
+    public double weight(String name) {
+        int i = shape(name), l = shape(name + "L"), r = shape(name + "R");
+        if (i < 0 && (l < 0 || r < 0)) throw new IllegalArgumentException("Unknown shape \"" + name + "\"");
+        return i >= 0 ? weights[i] : (weights[l] + weights[r]) / 2;
+    }
 
     /** Turns the head: left and right, up and down, in radians. */
     public void turn(double yaw, double pitch, boolean smoothly) {
@@ -244,6 +252,8 @@ public final class Player {
         deform(1 - exp(-dt * 45));
     }
 
+    private double half(int j) { return mid == null ? (near[j] + far[j]) / 2 : mid[j]; }
+
     private static void add(double[] to, double[] pairs, double k) { for (int i = 0; i < pairs.length; i += 2) to[(int) pairs[i]] += pairs[i + 1] * k; }
 
     private int mouthAt(double t, double[] out) {   // neighbouring shapes blend, firm ones win
@@ -253,7 +263,7 @@ public final class Player {
             if (c[4] < t - 0.16) continue;
             if (c[3] > t + 0.16) break;
             Face.Viseme v = face.visemes.get((int) c[0]);
-            double d = t < c[3] ? c[3] - t : t > c[4] ? t - c[4] : 0, w = v.hold * exp(-(d / 0.05) * (d / 0.05)), g = v.to.length > 0 ? clamp(((t - c[3]) / (c[4] - c[3]) - 0.3) / 0.5, 0, 1) : 0;
+            double d = t < c[3] ? c[3] - t : t > c[4] ? t - c[4] : 0, w = v.hold * exp(-(d / 0.05) * (d / 0.05)), g = v.to.length > 0 ? clamp(((t - c[3]) / max(1e-9, c[4] - c[3]) - 0.3) / 0.5, 0, 1) : 0;
             add(out, v.pose, (1 - g) * c[1] * w); add(out, v.to, g * c[1] * w);
             total += w;
             if (d == 0 && c[2] > 0) stress = (int) c[2];
@@ -588,7 +598,7 @@ public final class Player {
             if (alpha < 0.12) continue;
             double bright = (0.72 + 0.28 * ramp(facing, 0, 0.8)) * light[i] * (1 + glow), D = dye == 2 ? ramp(deep, -0.75, 0.8) : 0;
             for (int j = 0; j < 3; j++) {
-                double q = dye == 0 ? pow(C[i * 3 + j], 0.96) * 1.12 + 0.035 : dye == 1 ? mono[j] * (0.16 + 1.05 * lum) : (far[j] + (near[j] - far[j]) * D) * (0.5 + 0.75 * lum);
+                double q = dye == 0 ? pow(C[i * 3 + j], 0.96) * 1.12 + 0.035 : dye == 1 ? mono[j] * (0.16 + 1.05 * lum) : (D < 0.5 ? far[j] + (half(j) - far[j]) * D * 2 : half(j) + (near[j] - half(j)) * (D * 2 - 1)) * (0.5 + 0.75 * lum);
                 if (dyed != 0) q += (g[12 + j] * (0.3 + 0.85 * lum) - q) * dyed;
                 rgb[j] = clamp(q * bright, 0, 1);
             }

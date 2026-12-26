@@ -210,10 +210,10 @@ export class Reader {
   async learn(bytes) { const l = new Language(JSON.parse(new TextDecoder().decode(await unpack(bytes, 'MASL', '.lang')))); this.languages.set(l.code, l); return l.code; }
   /** Text to sounds, written in the phonetic alphabet. */
   ipa(text, lang) { return readText(this.languages, text, lang); }
-  /** Sounds to mouth shapes in time: [shape, strength, stress, from, to]. */
-  cues(ipa, rate = 1) {
-    const s = ipa.replace(/\u0063\u0327/g, 'ç').normalize('NFD').replace(/c\u0327/g, 'ç').replace(/[\u0361\u035c]/g, ''), table = this.b.ipa, list = [];
-    let t = 0, stress = 0, fresh = true;
+  /** Sounds to mouth shapes in time: [shape, strength, stress, from, to]. It can go on from the piece before. */
+  cues(ipa, rate = 1, before = { stress: 0, fresh: true }) {
+    const s = ipa.replace(/[AIOWYQᵊᵻ]/g, c => KOKORO[c]).replace(/\u0063\u0327/g, 'ç').normalize('NFD').replace(/c\u0327/g, 'ç').replace(/[\u0361\u035c]/g, ''), table = this.b.ipa, list = [];
+    let t = 0, { stress, fresh } = before;
     const add = (id, strength, secs, st) => { list.push([id, strength, st, t, t += secs / rate]); };
     for (let i = 0; i < s.length;) {
       const key = table[s.substr(i, 3)] ? s.substr(i, 3) : table[s.substr(i, 2)] ? s.substr(i, 2) : s[i], hit = table[key];
@@ -226,16 +226,44 @@ export class Reader {
       else if ('.!?…‖'.includes(key) && !(key === '.' && table[s[i]])) { add(0, 1, 0.5, 0); fresh = true; }
       else if (',;:|–—'.includes(key)) { add(0, 0.8, 0.26, 0); fresh = true; }
     }
-    return { list, length: t + 0.18 };
+    return { list, length: t + 0.18, stress, fresh };
+  }
+  /** One sound with a time: the number or the name of a mouth shape, or phonetic text of any length. The list is empty for marks alone, such as a stress. */
+  piece(v, before) {
+    const { names } = this.b, known = typeof v === 'string' ? names[v.toLowerCase()] : v, one = id => ({ ...before, list: [[id, 1, 0, 0, 1]] });
+    if (known !== undefined) { if (!this.b.visemes[known]) throw new Error(`Unknown viseme "${v}": use 0 to 21, a name such as "PP" or phonetic text`); return one(known); }
+    const line = this.cues(v, 1, before);
+    if (line.list.some(c => c[0])) trim(line.list); else if (line.list.length || !v.trim()) line.list = one(0).list;   // a pause or a space
+    return line;
+  }
+  /** Sounds with their times, [[sound, at], ...], to mouth shapes in time. */
+  timed(sounds, length) {
+    let before = { stress: 0, fresh: true }; const list = [];
+    const items = [...sounds].sort((a, b) => a[1] - b[1]).map(([v, at]) => { before = this.piece(v, before); return [before.list, +at]; }).filter(([p]) => p.length);
+    items.forEach(([p, at], i) => {
+      const own = p[p.length - 1][4], many = p.length > 1, next = i + 1 < items.length ? items[i + 1][1] : Math.max(length, at + (many ? own : 0.14));
+      const end = many || p[0][0] ? Math.min(next, at + (many ? 1.5 * own : 0.45)) : next;   // a shape never lingers: after a long gap the mouth relaxes
+      for (const [id, strength, st, from, to] of p) list.push([id, strength, st, at + from / own * (end - at), at + to / own * (end - at)]);
+    });
+    return { list, length: Math.max(length, (list.length ? list[list.length - 1][4] : 0) + 0.18) };
   }
 }
+const trim = list => { while (list.length && !list[list.length - 1][0]) list.pop(); };   // without the pause at the end
+/** Makes a line last as long as its voice. */
+const fit = (line, length) => {
+  if (!(length > 0 && length < 1e6)) return line;
+  trim(line.list); const k = line.list.length ? length / line.list[line.list.length - 1][4] : 1;
+  for (const c of line.list) { c[3] *= k; c[4] *= k; }
+  line.length = length + 0.18; return line;
+};
+const KOKORO = { A: 'eɪ', I: 'aɪ', O: 'oʊ', W: 'aʊ', Y: 'ɔɪ', Q: 'əʊ', ᵊ: 'ə', ᵻ: 'ɪ' };   // Kokoro has letters of its own for some sounds
 
 // ---- The player ------------------------------------------------------------------------------------------
 
 /** Moves a face over time. Call step() for every frame, then paint() or use a view such as attach(). */
 export class Player {
   constructor(face, options = {}) {
-    Object.assign(this, { mode: 'mono', mono: [0.80, 0.93, 0.92], near: [1, 0.80, 0.62], far: [0.16, 0.36, 0.44], background: null, zoom: 1, dotSize: 1, sway: true, idle: 1, blinks: true, glances: true, aspect: 1 }, options);
+    Object.assign(this, { mode: 'mono', mono: [0.80, 0.93, 0.92], near: [1, 0.80, 0.62], far: [0.16, 0.36, 0.44], mid: null, background: null, zoom: 1, dotSize: 1, sway: true, idle: 1, blinks: true, glances: true, aspect: 1 }, options);
     const b = this.b = face.behaviour, n = this.count = face.count, S = this.S = b.shapes.length;
     this.face = face; this.reader = new Reader(b); this.expressions = Object.keys(b.expressions); this.animations = Object.keys(b.moves);
     this.seed = options.seed || 1 + Math.floor(Math.random() * 2147483645);
@@ -244,6 +272,7 @@ export class Player {
     this.yaw = this.pitch = this.clock = 0; this.touched = this.covered = false; this.back = null; this.swayed = [0, 0];
     this.expression = 'neutral'; this.custom = null; this.since = 0; this.tour = -1; this.tourLeft = 0;
     this.held = null; this.line = null; this.lineAt = this.heard = this.quiet = 0; this.loop = this.hearing = false; this.nextBlink = 1.8; this.lids = [];
+    this.paused = false; this.views = new Set();
     this.lookAt = null; this.spot = null; this.glance = [0, 0]; this.nextGlance = 1.2; this.act = this.waiting = null; this.gone = false;
     const phase = Array.from({ length: 12 }, () => this.between(0, 6.28));
     this.life = { t: 0, phase, next: this.between(0.8, 1.8), running: [], seat: [0, 0, 0], at: [0, 0, 0], speed: [0, 0, 0], shift: this.between(1.5, 3) };
@@ -299,14 +328,16 @@ export class Player {
   }
   visemeId(v) { const n = typeof v === 'string' ? this.b.names[v.toLowerCase()] ?? (this.b.ipa[v] || [])[0] : v; if (!this.b.visemes[n]) throw new Error(`Unknown viseme "${v}": use 0 to 21, a name such as "PP" or a phonetic letter`); return n; }
   /**
-   * Mouth shapes with their times in seconds, as speech synthesizers give them: [[viseme, at], ...].
+   * Moves the lips with a voice: sounds with their times in seconds, as speech synthesizers give them, [[sound, at], ...].
+   * A sound is a mouth shape, 0 to 21 or a name such as 'PP', or phonetic text: one letter, a whole word, or marks and pauses between them.
    * With `audio`, an <audio> element, it starts the sound and the lips follow it. The promise fails if the page may not play sound yet.
    * For any other sound pass `clock`: a function that says how far the sound is, in seconds.
    */
   speak(timed, { audio, clock, length = 0 } = {}) {
-    const items = timed.map(([v, at]) => [this.visemeId(v), at]).sort((a, b) => a[1] - b[1]), list = [];
-    items.forEach(([id, at], i) => { const end = i + 1 < items.length ? items[i + 1][1] : Math.max(length, at + 0.14); list.push([id, 1, 0, at, Math.min(end, id === 0 ? end : at + 0.45)]); });
-    const line = { list, length: Math.max(length, (list.length ? list[list.length - 1][4] : 0) + 0.18), last: list.length ? list[list.length - 1][3] : 0, clock, audio };
+    return this.along(this.reader.timed(timed, length), audio, clock);
+  }
+  along(line, audio, clock) {
+    Object.assign(line, { clock, audio, last: line.list.length ? line.list[line.list.length - 1][3] : 0 });
     this.talk(line);
     if (!audio) return Promise.resolve();
     line.clock = () => (audio.ended ? 0 : audio.currentTime); audio.currentTime = 0;
@@ -316,13 +347,30 @@ export class Player {
   async learn(file) { return this.reader.learn(typeof file === 'string' || file instanceof URL ? await get(file) : file); }
   /** The languages that mime() can read now. English is always there. */
   get languages() { return [...this.reader.languages.keys()]; }
-  /** Moves the lips without a sound to a text in a loaded language, or with the language 'ipa' to any language in the phonetic alphabet. For a voice use speak(). */
-  mime(text, lang = 'auto', rate = 1) { this.talk(this.reader.cues(lang === 'ipa' ? text : this.reader.ipa(text, lang), rate)); }
+  /**
+   * Moves the lips to a text in a loaded language, or with the language 'ipa' to any language in the phonetic alphabet. It makes no sound.
+   * If your voice doesn't tell the times that speak() needs, the lips can still go along with it: pass `audio` or `clock` as for speak(), and with
+   * a clock also the `length` of the sound in seconds. Without a sound, { rate: 1.2 } is faster.
+   */
+  mime(text, lang = 'auto', options = {}) {
+    const { rate = 1, length = 0, clock, audio } = typeof options === 'number' ? { rate: options } : options;
+    const line = fit(this.reader.cues(lang === 'ipa' ? text : this.reader.ipa(text, lang), rate), length);
+    if (audio && !(length > 0)) { const known = () => fit(line, audio.duration); if (audio.readyState > 0) known(); else audio.addEventListener('loadedmetadata', known, { once: true }); }
+    return this.along(line, audio, clock);
+  }
   talk(line) { if (this.tour >= 0 || this.loop) this.express('neutral'); this.hush(); this.held = null; this.line = line; this.lineAt = this.heard = this.quiet = 0; }
   hush() { const audio = this.line && this.line.audio; this.line = null; this.loop = false; if (audio) audio.pause(); }
   /** Ends the speech, a held mouth shape or a demo. */
   stop() { this.hush(); this.held = null; this.tour = -1; }
   get speaking() { return !!this.line; }
+  /** How far the mouth is open now: 0 is closed, a wide "ah" about 0.45, a yawn 1. For a glow or a ring that moves with the face. */
+  get mouthOpen() { const w = this.weights, use = this.b.use; return clamp(w[use.jawOpen] - w[use.mouthClose], 0, 1); }
+  /** How strong a shape is now, by the names that shape() takes. Without L or R it is the average of both sides. */
+  weight(name) {
+    const at = n => this.b.shapes.indexOf(n), i = at(name), l = at(name + 'L'), r = at(name + 'R');
+    if (i < 0 && (l < 0 || r < 0)) throw new Error(`Unknown shape "${name}"`);
+    return i >= 0 ? this.weights[i] : (this.weights[l] + this.weights[r]) / 2;
+  }
   /** Turns the head: left and right, up and down, in radians. */
   turn(yaw, pitch = 0, smoothly = true) { const to = [clamp(yaw, -1.15, 1.15), clamp(pitch, -0.7, 0.7)]; this.touched = true; this.back = smoothly ? to : null; if (!smoothly) [this.yaw, this.pitch] = to; this.since = 0; }
   /** The dots arrive, leave or play in place: see player.animations. */
@@ -357,7 +405,7 @@ export class Player {
     for (const [id, strength, st, from, to] of this.line.list) {
       if (to < t - 0.16) continue;
       if (from > t + 0.16) break;
-      const v = this.b.visemes[id], d = t < from ? from - t : t > to ? t - to : 0, w = v.hold * Math.exp(-(d / 0.05) * (d / 0.05)), g = v.to.length ? clamp(((t - from) / (to - from) - 0.3) / 0.5, 0, 1) : 0;
+      const v = this.b.visemes[id], d = t < from ? from - t : t > to ? t - to : 0, w = v.hold * Math.exp(-(d / 0.05) * (d / 0.05)), g = v.to.length ? clamp(((t - from) / Math.max(1e-9, to - from) - 0.3) / 0.5, 0, 1) : 0;
       for (let i = 0; i < v.pose.length; i += 2) out[v.pose[i]] += v.pose[i + 1] * (1 - g) * strength * w;
       for (let i = 0; i < v.to.length; i += 2) out[v.to[i]] += v.to[i + 1] * g * strength * w;
       total += w; if (d === 0 && st) stress = st;
@@ -558,7 +606,7 @@ export class Player {
     const N = this.count, f = this.face, F = f.normals, C = f.colors, act = this.act, move = act && act.move, pos = this.pos, [r0, r1, r2, r3, r4, r5, r6, r7, r8] = this.R;
     this.aspect = width / height;
     if (this.gone && !act) return 0;
-    const fit = Math.min(1, this.aspect / 0.98), tall = 1 / (0.76 * this.zoom * fit), px = 0.92 * fit * this.zoom * height * this.dotSize, scale = 0.76 * fit * this.zoom, dye = this.mode === 'photo' ? 0 : this.mode === 'depth' ? 2 : 1, { mono, near, far } = this;
+    const fit = Math.min(1, this.aspect / 0.98), tall = 1 / (0.76 * this.zoom * fit), px = 0.92 * fit * this.zoom * height * this.dotSize, scale = 0.76 * fit * this.zoom, dye = this.mode === 'photo' ? 0 : this.mode === 'depth' ? 2 : 1, { mono, near, far } = this, mid = this.mid || near.map((v, j) => (v + far[j]) / 2);
     let S = null, o = null;
     if (move) {
       const k = act.length > 0 ? Math.min(1, act.t / act.length) : 1, v = once(move, [act.way === 'enter' ? 1 - k : k, act.clock, tall * this.aspect, tall]);
@@ -582,7 +630,7 @@ export class Player {
       if (alpha < 0.12) continue;
       const bright = (0.72 + 0.28 * ramp(facing, 0, 0.8)) * this.light[i] * (1 + glow), D = dye === 2 ? ramp(deep, -0.75, 0.8) : 0, at = n * 7;
       for (let j = 0; j < 3; j++) {
-        let q = dye === 0 ? Math.pow(C[i * 3 + j], 0.96) * 1.12 + 0.035 : dye === 1 ? mono[j] * (0.16 + 1.05 * lum) : (far[j] + (near[j] - far[j]) * D) * (0.5 + 0.75 * lum);
+        let q = dye === 0 ? Math.pow(C[i * 3 + j], 0.96) * 1.12 + 0.035 : dye === 1 ? mono[j] * (0.16 + 1.05 * lum) : (D < 0.5 ? far[j] + (mid[j] - far[j]) * D * 2 : mid[j] + (near[j] - mid[j]) * (D * 2 - 1)) * (0.5 + 0.75 * lum);
         if (dyed) q += ((g[12 + j] ? g[12 + j][i] : 1) * (0.3 + 0.85 * lum) - q) * dyed;
         out[at + 3 + j] = clamp(q * bright, 0, 1);
       }
@@ -613,24 +661,66 @@ export class Player {
     }
     return pixels;
   }
-  /** Shows the face on a <canvas> and keeps it moving while it can be seen. Returns a function that stops it. */
-  attach(canvas) {
-    const c = canvas.getContext('2d'); let last = 0, raf = 0, image = null, seen = true;
+  /**
+   * Shows the face on a <canvas> and keeps it moving while it can be seen. Returns a function that stops it.
+   * With { webgl: true } the graphics card draws the dots, which is much faster for a large face. Without WebGL in the browser it draws them itself.
+   */
+  attach(canvas, { webgl = false } = {}) {
+    let last = 0, raf = 0, seen = true;
+    const wake = () => { if (seen && !raf) { last = 0; raf = requestAnimationFrame(frame); } }, draw = (webgl && onCard(this, canvas, wake)) || onPage(this, canvas);
     const frame = now => {
-      raf = seen ? requestAnimationFrame(frame) : 0; this.step(Math.min(0.05, (now - (last || now)) / 1000)); last = now;
       const k = Math.min(devicePixelRatio || 1, 2), w = Math.max(1, Math.round(canvas.clientWidth * k)), h = Math.max(1, Math.round(canvas.clientHeight * k));
-      if (!image || image.width !== w || image.height !== h) { canvas.width = w; canvas.height = h; image = c.createImageData(w, h); }
-      const p = this.paint(w, h, image.data);
-      if (!this.background) for (let i = 3; i < p.length; i += 4) { const a = p[i]; if (a && a < 255) { p[i - 3] = p[i - 3] * 255 / a; p[i - 2] = p[i - 2] * 255 / a; p[i - 1] = p[i - 1] * 255 / a; } }   // a canvas wants plain colours
-      c.putImageData(image, 0, 0);
+      raf = seen && !this.paused ? requestAnimationFrame(frame) : 0;
+      if (!this.paused) this.step(Math.min(0.05, (now - (last || now)) / 1000)); last = now;
+      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+      draw(w, h);
     };
-    const watch = new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen && !raf) { last = 0; raf = requestAnimationFrame(frame); } }); watch.observe(canvas);
-    raf = requestAnimationFrame(frame);
-    return () => { seen = false; cancelAnimationFrame(raf); watch.disconnect(); };
+    const watch = new IntersectionObserver(([e]) => { seen = e.isIntersecting; wake(); }), size = new ResizeObserver(wake); watch.observe(canvas); size.observe(canvas); this.views.add(wake);
+    wake();
+    return () => { seen = false; cancelAnimationFrame(raf); watch.disconnect(); size.disconnect(); this.views.delete(wake); };
   }
+  /** A face shown with attach() holds still and takes no computing time, until resume(). A voice goes on. */
+  pause() { this.paused = true; }
+  resume() { this.paused = false; this.views.forEach(wake => wake()); }
 }
 
-/** <mascaron-face src="ana.masc" mode="photo" expression="smile"></mascaron-face>. Its `player` does the rest. */
+// Two ways to draw on a canvas: with the picture of paint(), or with WebGL.
+function onPage(player, canvas) {
+  const c = canvas.getContext('2d'); let image = null;
+  return (w, h) => {
+    if (!image || image.width !== w || image.height !== h) image = c.createImageData(w, h);
+    const p = player.paint(w, h, image.data);
+    if (!player.background) for (let i = 3; i < p.length; i += 4) { const a = p[i]; if (a && a < 255) { p[i - 3] = p[i - 3] * 255 / a; p[i - 2] = p[i - 2] * 255 / a; p[i - 1] = p[i - 1] * 255 / a; } }   // a canvas wants plain colours
+    c.putImageData(image, 0, 0);
+  };
+}
+const PLACE = `attribute vec3 at; attribute vec4 dye; uniform vec2 size; varying vec4 colour; varying float wide;
+void main() { gl_Position = vec4(at.x / size.x * 2. - 1., 1. - at.y / size.y * 2., 0., 1.); gl_PointSize = at.z + 1.; wide = at.z; colour = dye; }`;
+const ROUND = `precision mediump float; varying vec4 colour; varying float wide;
+void main() { float d = length(gl_PointCoord - .5) * 2. * (wide + 1.) / wide, a = (1. - smoothstep(.78, 1., d)) * colour.a; gl_FragColor = vec4(colour.rgb * a, a); }`;
+function onCard(player, canvas, wake) {
+  const gl = canvas.getContext('webgl', { antialias: false, depth: false }); if (!gl) return null;
+  let program = null, size = null; const data = new Float32Array(player.count * 7);
+  const prepare = () => {
+    program = gl.createProgram();
+    for (const [type, code] of [[gl.VERTEX_SHADER, PLACE], [gl.FRAGMENT_SHADER, ROUND]]) { const s = gl.createShader(type); gl.shaderSource(s, code); gl.compileShader(s); gl.attachShader(program, s); }
+    gl.linkProgram(program); gl.useProgram(program); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    for (const [name, count, first] of [['at', 3, 0], ['dye', 4, 12]]) { const a = gl.getAttribLocation(program, name); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, count, gl.FLOAT, false, 28, first); }
+    size = gl.getUniformLocation(program, 'size'); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  };
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); program = null; });   // the browser may take it away, and gives it back later
+  canvas.addEventListener('webglcontextrestored', wake);
+  return (w, h) => {
+    if (gl.isContextLost()) return;
+    if (!program) prepare();
+    const n = player.dots(w, h), g = player.background;
+    for (let i = 0; i < n; i++) { const from = player.order[i] * 7; for (let j = 0; j < 7; j++) data[i * 7 + j] = player.table[from + j]; }
+    gl.viewport(0, 0, w, h); gl.clearColor(...(g || [0, 0, 0]), g ? 1 : 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.uniform2f(size, w, h); gl.bufferData(gl.ARRAY_BUFFER, data.subarray(0, n * 7), gl.STREAM_DRAW); gl.drawArrays(gl.POINTS, 0, n);
+  };
+}
+
+/** <mascaron-face src="ana.masc" mode="photo" expression="smile" webgl></mascaron-face>. Its `player` does the rest. */
 if (typeof customElements !== 'undefined' && !customElements.get('mascaron-face')) customElements.define('mascaron-face', class extends HTMLElement {
   async connectedCallback() {
     const canvas = document.createElement('canvas'); canvas.style.cssText = 'display:block;width:100%;height:100%';
@@ -641,7 +731,7 @@ if (typeof customElements !== 'undefined' && !customElements.get('mascaron-face'
     this.player = new Player(face, { mode: this.getAttribute('mode') || 'mono' });
     await Promise.all((this.getAttribute('languages') || '').split(/\s+/).filter(Boolean).map(file => this.player.learn(file)));
     if (this.getAttribute('expression')) this.player.express(this.getAttribute('expression'));
-    this.stop = this.player.attach(canvas); this.dispatchEvent(new Event('ready'));
+    this.stop = this.player.attach(canvas, { webgl: this.hasAttribute('webgl') }); this.dispatchEvent(new Event('ready'));
   }
   disconnectedCallback() { this.alive = false; if (this.stop) this.stop(); }
 });

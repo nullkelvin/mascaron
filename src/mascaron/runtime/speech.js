@@ -46,10 +46,13 @@
   put('k g ɡ ŋ x ɣ q ɢ χ ʁ ʀ ɴ ç ʝ c ɟ ɲ ɰ ɠ ʄ ʛ', 20, 1, 0.07); put('j', 6, 0.85, 0.055); put('w ʍ', 7, 0.95, 0.07); put('ɥ', 7, 0.9, 0.06);
   put('p b m ɸ β ɓ ʙ ʘ', 21, 1, 0.085);
 
-  // IPA text to mouth cues. Stress and length marks count; tones, ties and other marks are skipped.
-  function readIPA(text, rate) {
-    const cues = [], k = 1 / (rate || 1), s = text.replace(/ç/g, '\u0001').normalize('NFD').replace(/\u0001|c\u0327/g, 'ç').replace(/[\u0361\u035c]/g, '');
-    let t = 0, stress = 0, fresh = true;
+  // Kokoro has letters of its own for some sounds
+  const KOKORO = { A: 'eɪ', I: 'aɪ', O: 'oʊ', W: 'aʊ', Y: 'ɔɪ', Q: 'əʊ', ᵊ: 'ə', ᵻ: 'ɪ' };
+
+  // IPA text to mouth cues. Stress and length marks count; tones, ties and other marks are skipped. It can go on from the piece before.
+  function readIPA(text, rate, before) {
+    const cues = [], k = 1 / (rate || 1), s = text.replace(/[AIOWYQᵊᵻ]/g, c => KOKORO[c]).replace(/ç/g, '\u0001').normalize('NFD').replace(/\u0001|c\u0327/g, 'ç').replace(/[\u0361\u035c]/g, '');
+    let t = 0, stress = before ? before.stress : 0, fresh = before ? before.fresh : true;
     const add = (id, strength, secs, st) => { cues.push({ id, strength, start: t, end: t += secs * k, stress: st || 0 }); };
     for (let i = 0; i < s.length;) {
       const key = IPA[s.substr(i, 3)] ? s.substr(i, 3) : IPA[s.substr(i, 2)] ? s.substr(i, 2) : s[i], hit = IPA[key];
@@ -63,24 +66,46 @@
       else if (/[.!?…‖]/.test(key) && !(key === '.' && IPA[s[i]])) { add(0, 1, 0.5); fresh = true; }
       else if (/[,;:|–—]/.test(key)) { add(0, 0.8, 0.26); fresh = true; }
     }
-    return { cues, length: t + 0.18 };
+    return { cues, length: t + 0.18, stress, fresh };
   }
 
-  // Timed sounds: [{ sound: 'ʃ', at: 0.12 }] or [{ viseme: 16, at: 0.12 }], seconds from the start.
+  // One sound with a time: the number or the name of a mouth shape, or phonetic text of any length. Nothing comes back for marks alone, such as a stress.
+  function readPiece(v, before) {
+    const one = id => ({ cues: [{ id, strength: 1, start: 0, end: 1, stress: 0 }], stress: before.stress, fresh: before.fresh });
+    if (typeof v === 'number' || META[v.toLowerCase()] !== undefined) return one(visemeId(v));
+    const line = readIPA(v, 1, before);
+    if (line.cues.some(c => c.id)) trim(line.cues);
+    else if (line.cues.length || !v.trim()) line.cues = one(0).cues;   // a pause or a space
+    return line;
+  }
+  // Without the pause at the end
+  function trim(cues) { while (cues.length && !cues[cues.length - 1].id) cues.pop(); }
+
+  // Timed sounds: [{ sound: 'ʃ', at: 0.12 }], [{ viseme: 16, at: 0.12 }] or [['ʃ', 0.12]], seconds from the start.
   function readTimed(list, length) {
-    const items = list.map(x => ({ at: +x.at || 0, to: x.to, x })).sort((a, b) => a.at - b.at), cues = [];
+    let before = { stress: 0, fresh: true };
+    const items = list.map(x => (Array.isArray(x) ? { sound: x[0], at: x[1] } : x)).map(x => ({ at: +x.at || 0, to: x.to, x })).sort((a, b) => a.at - b.at)
+      .filter(it => {
+        const x = it.x;
+        before = readPiece(x.viseme !== undefined ? visemeId(x.viseme) : typeof x.sound === 'number' ? x.sound : String(x.sound || ''), before);
+        it.parts = before.cues; if (x.strength) it.parts.forEach(c => { c.strength *= x.strength; });
+        return it.parts.length;
+      }), cues = [];
     items.forEach((it, n) => {
-      const next = items[n + 1], x = it.x, end = it.to || (next ? next.at : Math.max(length || 0, it.at + 0.14));
-      let parts;
-      if (x.viseme !== undefined) parts = [{ id: visemeId(x.viseme), strength: x.strength || 1, start: 0, end: 1 }];
-      else parts = readIPA(String(x.sound || ''), 1).cues;
-      if (!parts.length) parts = [{ id: 0, strength: 0.8, start: 0, end: 1 }];
-      const span = parts[parts.length - 1].end || 1;
+      const next = items[n + 1], parts = it.parts, span = parts[parts.length - 1].end, many = parts.length > 1, end = it.to || (next ? next.at : Math.max(length || 0, it.at + (many ? span : 0.14)));
       // a shape never lingers: after a long gap in the list the mouth relaxes
-      const stop = it.to ? end : Math.min(end, it.at + (parts[0].id === 0 ? 1e9 : 0.45 * parts.length));
-      for (const p of parts) cues.push({ id: p.id, strength: p.strength, stress: p.stress || 0, start: it.at + p.start / span * (stop - it.at), end: it.at + p.end / span * (stop - it.at) });
+      const stop = it.to || !(many || parts[0].id) ? end : Math.min(end, it.at + (many ? 1.5 * span : 0.45));
+      for (const p of parts) cues.push({ id: p.id, strength: p.strength, stress: p.stress, start: it.at + p.start / span * (stop - it.at), end: it.at + p.end / span * (stop - it.at) });
     });
     return { cues, length: Math.max(length || 0, (cues.length ? cues[cues.length - 1].end : 0) + 0.18) };
+  }
+  // Makes a line last as long as its voice
+  function fit(line, length) {
+    if (!(length > 0 && length < 1e6)) return line;
+    trim(line.cues);
+    const k = line.cues.length ? length / line.cues[line.cues.length - 1].end : 1;
+    for (const c of line.cues) { c.start *= k; c.end *= k; }
+    line.length = length + 0.18; return line;
   }
   function visemeId(v) {
     const id = typeof v === 'number' ? v : META[String(v).toLowerCase()] !== undefined ? META[String(v).toLowerCase()] : IPA[v] ? IPA[v][0] : NaN;
@@ -96,7 +121,7 @@
       if (c.end < t - 0.16) continue;
       if (c.start > t + 0.16) break;
       const v = VISEMES[c.id], d = t < c.start ? c.start - t : t > c.end ? t - c.end : 0, w = v.hold * Math.exp(-Math.pow(d / 0.05, 2));
-      const g = v.to ? Math.max(0, Math.min(1, ((t - c.start) / (c.end - c.start) - 0.3) / 0.5)) : 0;
+      const g = v.to ? Math.max(0, Math.min(1, ((t - c.start) / Math.max(1e-9, c.end - c.start) - 0.3) / 0.5)) : 0;
       for (const n in v.pose) out[n] = (out[n] || 0) + v.pose[n] * (1 - g) * c.strength * w;
       if (g) for (const n in v.to) out[n] = (out[n] || 0) + v.to[n] * g * c.strength * w;
       total += w;

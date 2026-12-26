@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'dart:math';
+
 import 'face.dart';
 import 'language.dart';
 
@@ -12,10 +14,31 @@ class Cue {
 }
 
 class Line {
-  Line(this.list, this.length);
+  Line(this.list, this.length, [this.stress = false, this.fresh = true]);
   final List<Cue> list;
   final double length;
+
+  /// What the next piece has to know.
+  final bool stress, fresh;
+
+  /// Without the pause at the end.
+  void trim() {
+    while (list.isNotEmpty && list.last.id == 0) {
+      list.removeLast();
+    }
+  }
+
+  /// The line, but as long as its voice.
+  Line fit(double seconds) {
+    if (!(seconds > 0)) return this;
+    trim();
+    final k = list.isEmpty ? 1.0 : seconds / list.last.to;
+    return Line([for (final c in list) Cue(c.id, c.strength, c.stress, c.from * k, c.to * k)], seconds + 0.18);
+  }
 }
+
+/// Kokoro has letters of its own for some sounds.
+const _kokoro = {'A': 'eɪ', 'I': 'aɪ', 'O': 'oʊ', 'W': 'aʊ', 'Y': 'ɔɪ', 'Q': 'əʊ', 'ᵊ': 'ə', 'ᵻ': 'ɪ'};
 
 /// Text to sounds, and sounds to mouth shapes.
 class Reader {
@@ -92,10 +115,10 @@ class Reader {
     return out.toString();
   }
 
-  Line cues(String ipa, double rate) {
-    final s = ipa.replaceAll('ã', 'a').replaceAll('õ', 'o').replaceAll('ẽ', 'e').replaceAll('ĩ', 'i').replaceAll('ũ', 'u').replaceAll('c\u0327', 'ç').replaceAll(RegExp('[\u0361\u035c]'), ''),
+  Line cues(String ipa, double rate, [Line? before]) {
+    final s = ipa.replaceAllMapped(RegExp('[AIOWYQᵊᵻ]'), (m) => _kokoro[m[0]]!).replaceAll('ã', 'a').replaceAll('õ', 'o').replaceAll('ẽ', 'e').replaceAll('ĩ', 'i').replaceAll('ũ', 'u').replaceAll('c\u0327', 'ç').replaceAll(RegExp('[\u0361\u035c]'), ''),
         list = <Cue>[];
-    var t = 0.0, stress = false, fresh = true;
+    var t = 0.0, stress = before?.stress ?? false, fresh = before?.fresh ?? true;
     for (var i = 0; i < s.length;) {
       var key = s[i];
       for (var k = 3; k > 1; k--) {
@@ -117,6 +140,8 @@ class Reader {
       } else if ("ˈ'".contains(key)) {
         stress = true;
         continue;
+      } else if (key == '.' && i < s.length && _f.ipa.containsKey(s[i])) {
+        continue; // it only parts syllables
       } else if ('.!?…‖'.contains(key)) {
         secs = 0.5;
         fresh = true;
@@ -129,6 +154,37 @@ class Reader {
       }
       list.add(Cue(id, strength, st, t, t += secs / rate));
     }
-    return Line(list, t + 0.18);
+    return Line(list, t + 0.18, stress, fresh);
+  }
+
+  /// One sound with a time: the number or the name of a mouth shape, or phonetic text of any length. The line is empty for marks alone, such as a stress.
+  Line piece(Object sound, Line before) {
+    Line one(int id) => Line([Cue(id, 1, 0, 0, 1)], 1, before.stress, before.fresh);
+    final known = sound is String ? _f.names[sound.toLowerCase()] as int? : sound as int;
+    if (known != null) return known >= 0 && known < _f.visemes.length ? one(known) : throw ArgumentError('Unknown viseme $known');
+    final text = sound as String, l = cues(text, 1, before), pause = l.list.isNotEmpty || text.trim().isEmpty;
+    l.trim();
+    if (l.list.isEmpty && pause) l.list.add(Cue(0, 1, 0, 0, 1));
+    return l;
+  }
+
+  /// Sounds with their times to mouth shapes in time.
+  Line timed(List<(Object, double)> sounds, double length) {
+    final parts = <(List<Cue>, double)>[], list = <Cue>[];
+    var before = Line([], 0);
+    for (final (sound, at) in sounds) {
+      before = piece(sound, before);
+      if (before.list.isNotEmpty) parts.add((before.list, at));
+    }
+    for (var i = 0; i < parts.length; i++) {
+      final (p, at) = parts[i];
+      final own = p.last.to, many = p.length > 1;
+      var end = i + 1 < parts.length ? parts[i + 1].$2 : max(length, at + (many ? own : 0.14));
+      if (many || p.last.id != 0) end = min(end, at + (many ? 1.5 * own : 0.45)); // a shape never lingers: after a long gap the mouth relaxes
+      for (final c in p) {
+        list.add(Cue(c.id, c.strength, c.stress, at + c.from / own * (end - at), at + c.to / own * (end - at)));
+      }
+    }
+    return Line(list, max(length, (list.isEmpty ? 0 : list.last.to) + 0.18));
   }
 }

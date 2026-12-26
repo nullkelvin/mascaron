@@ -31,6 +31,7 @@ mod reader;
 
 pub use face::Face;
 pub use player::{Color, Dot, Mode, Player, Side};
+pub use reader::Sound;
 
 /// What went wrong, in words: a file that can't be read, a name that doesn't exist, a language that isn't loaded.
 #[derive(Clone, Debug, PartialEq, Eq)]

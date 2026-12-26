@@ -20,6 +20,53 @@ pub(crate) struct Cue {
 pub(crate) struct Line {
     pub list: Vec<Cue>,
     pub length: f64,
+    /// A stress that waits for its vowel, and whether a phrase has had one already. The next piece has to know.
+    pub mood: (bool, bool),
+}
+
+impl Line {
+    fn one(id: usize, mood: (bool, bool)) -> Line {
+        Line { list: vec![Cue { id, strength: 1.0, stress: 0, from: 0.0, to: 1.0 }], length: 1.0, mood }
+    }
+    /// Without the pause at the end.
+    fn trim(&mut self) {
+        while self.list.last().is_some_and(|c| c.id == 0) {
+            self.list.pop();
+        }
+    }
+    /// Makes the line last as long as its voice.
+    pub fn fit(mut self, seconds: f64) -> Line {
+        if seconds > 0.0 {
+            self.trim();
+            let k = self.list.last().map_or(1.0, |c| seconds / c.to);
+            for c in &mut self.list {
+                (c.from, c.to) = (c.from * k, c.to * k);
+            }
+            self.length = seconds + 0.18;
+        }
+        self
+    }
+}
+
+/// One sound for [`Player::speak`](crate::Player::speak): the number of a mouth shape (`usize`), or its name or phonetic text (`&str` or `String`).
+pub trait Sound {
+    /// The number, or the text.
+    fn sound(&self) -> std::result::Result<usize, &str>;
+}
+impl Sound for usize {
+    fn sound(&self) -> std::result::Result<usize, &str> {
+        Ok(*self)
+    }
+}
+impl Sound for &str {
+    fn sound(&self) -> std::result::Result<usize, &str> {
+        Err(self)
+    }
+}
+impl Sound for String {
+    fn sound(&self) -> std::result::Result<usize, &str> {
+        Err(self)
+    }
 }
 
 pub(crate) struct Reader {
@@ -96,7 +143,13 @@ impl Reader {
         self.languages.iter().rev().max_by_key(|l| l.score(text))
     }
 
+    /// Sounds to mouth shapes in time.
     pub fn cues(&self, face: &Face, ipa: &str, rate: f64) -> Line {
+        Self::go_on(face, ipa, rate, (false, false))
+    }
+
+    /// The same, going on from the piece before.
+    fn go_on(face: &Face, ipa: &str, rate: f64, mood: (bool, bool)) -> Line {
         let mut s: Vec<char> = Vec::new();
         for c in ipa.chars() {
             match c {
@@ -107,11 +160,20 @@ impl Reader {
                 'ũ' => s.push('u'),
                 '\u{327}' if s.last() == Some(&'c') => *s.last_mut().unwrap_or(&mut ' ') = 'ç',
                 '\u{361}' | '\u{35c}' => {}
+                // Kokoro has letters of its own for some sounds
+                'A' => s.extend(['e', 'ɪ']),
+                'I' => s.extend(['a', 'ɪ']),
+                'O' => s.extend(['o', 'ʊ']),
+                'W' => s.extend(['a', 'ʊ']),
+                'Y' => s.extend(['ɔ', 'ɪ']),
+                'Q' => s.extend(['ə', 'ʊ']),
+                'ᵊ' => s.push('ə'),
+                'ᵻ' => s.push('ɪ'),
                 _ => s.push(c),
             }
         }
         let mut line = Line::default();
-        let (mut t, mut stress, mut fresh) = (0.0, false, true);
+        let (mut t, mut stress, mut fresh) = (0.0, mood.0, !mood.1);
         let mut i = 0;
         while i < s.len() {
             let n = (2..=3).rev().find(|n| s.get(i..i + n).is_some_and(|key| face.ipa.contains_key(key))).unwrap_or(1);
@@ -133,6 +195,7 @@ impl Reader {
                         stress = true;
                         continue;
                     }
+                    '.' if s.get(i..=i).is_some_and(|next| face.ipa.contains_key(next)) => continue, // it only parts syllables
                     '.' | '!' | '?' | '…' | '‖' => {
                         fresh = true;
                         0.5
@@ -150,6 +213,47 @@ impl Reader {
             line.list.push(cue);
         }
         line.length = t + 0.18;
+        line.mood = (stress, !fresh);
         line
+    }
+
+    /// One sound with a time. The line is empty for marks alone, such as a stress.
+    fn piece(face: &Face, sound: &impl Sound, mood: (bool, bool)) -> Result<Line> {
+        let text = match sound.sound() {
+            Ok(id) if id < face.visemes.len() => return Ok(Line::one(id, mood)),
+            Ok(id) => return Err(Error::new(format!("Unknown viseme {id}"))),
+            Err(text) => text,
+        };
+        if let Some(&id) = face.names.get(&text.to_lowercase()) {
+            return Ok(Line::one(id, mood));
+        }
+        let mut line = Self::go_on(face, text, 1.0, mood);
+        let pause = !line.list.is_empty() || text.trim().is_empty();
+        line.trim();
+        Ok(if line.list.is_empty() && pause { Line::one(0, line.mood) } else { line })
+    }
+
+    /// Sounds with their times to mouth shapes in time.
+    pub fn timed(face: &Face, sounds: &[(impl Sound, f64)], length: f64) -> Result<Line> {
+        let (mut parts, mut mood) = (Vec::new(), (false, false));
+        for (sound, at) in sounds {
+            let line = Self::piece(face, sound, mood)?;
+            mood = line.mood;
+            if let Some(own) = line.list.last().map(|c| c.to) {
+                parts.push((line.list, own, *at));
+            }
+        }
+        let next: Vec<f64> = parts.iter().skip(1).map(|p| p.2).collect();
+        let mut out = Line::default();
+        for (i, (list, own, at)) in parts.into_iter().enumerate() {
+            let many = list.len() > 1;
+            let mut end = next.get(i).copied().unwrap_or_else(|| length.max(at + if many { own } else { 0.14 }));
+            if many || list[0].id != 0 {
+                end = end.min(at + if many { 1.5 * own } else { 0.45 }); // a shape never lingers: after a long gap the mouth relaxes
+            }
+            out.list.extend(list.into_iter().map(|c| Cue { from: at + c.from / own * (end - at), to: at + c.to / own * (end - at), ..c }));
+        }
+        out.length = length.max(out.list.last().map_or(0.0, |c| c.to) + 0.18);
+        Ok(out)
     }
 }

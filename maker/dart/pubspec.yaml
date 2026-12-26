@@ -1,6 +1,6 @@
 name: mascaron_maker
 description: Turn a portrait photo into an animated 3D face made of dots, on the device. For Flutter and Dart, on phones, desktops and the web.
-version: 0.2.0
+version: 0.3.0
 homepage: https://mascaron.dev
 repository: https://github.com/nullkelvin/mascaron/tree/main/maker/dart
 issue_tracker: https://github.com/nullkelvin/mascaron/issues

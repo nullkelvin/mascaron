@@ -30,8 +30,29 @@ fn tell(p: &mut Player, a: &[Json]) -> Result<(), Error> {
         "mime" => p.mime(text(2), text(3)),
         "viseme" if !none => p.viseme(x as usize, y),
         "shape" => p.shape(a[2].map().iter().map(|(k, v)| (k, v.number()))),
+        "sounds" | "mimeTo" => {
+            let (length, told) = (a[a.len() - 2].number(), a.last().filter(|t| !matches!(t, Json::None)).map(Json::numbers));
+            let mut at = 0;
+            let clock = told.map(|told| {
+                move || {
+                    at += 1;
+                    told[(at - 1).min(told.len() - 1)]
+                }
+            });
+            if text(1) == "mimeTo" {
+                return match clock {
+                    Some(clock) => p.mime_along(text(2), text(3), length, clock),
+                    None => p.mime_for(text(2), text(3), length),
+                };
+            }
+            let timed: Vec<_> = a[2].list().iter().map(|t| (t[0].text(), t[1].number())).collect();
+            match clock {
+                Some(clock) => p.speak(&timed, length, clock),
+                None => p.speak_alone(&timed, length),
+            }
+        }
         "speak" | "voice" => {
-            let timed: Vec<_> = a[2].list().iter().map(|t| (t[0].whole(), t[1].number())).collect();
+            let timed: Vec<(usize, f64)> = a[2].list().iter().map(|t| (t[0].whole(), t[1].number())).collect();
             let Some(told) = a.get(4).map(Json::numbers) else { return p.speak_alone(&timed, y) };
             let mut at = 0;
             p.speak(&timed, y, move || {
@@ -77,6 +98,8 @@ fn moves_like_the_others() {
         }
         k += 1;
         assert_eq!(p.speaking(), m["speaking"].yes(), "frame {n}");
+        let mouth = [p.mouth_open(), p.weight("smile").unwrap(), p.weight("lipsShut").unwrap()];
+        mouth.into_iter().zip(m["mouth"].numbers()).for_each(|(a, b)| near(&mut worst, a, b));
         p.turned_by().iter().zip(m["turn"].numbers()).for_each(|(a, b)| near(&mut worst, *a, b));
         for (&d, w) in which.iter().zip(m["dots"].list()) {
             let got = [p.positions()[d * 3], p.positions()[d * 3 + 1], p.positions()[d * 3 + 2], p.visible()[d], p.light()[d]];
@@ -117,6 +140,7 @@ fn draws_like_the_others() {
             _ => Mode::Mono,
         };
         p.background = Some([0.2, 0.4, 0.6]);
+        p.mid = c["mid"].numbers().try_into().ok();
         p.express("smile").unwrap();
         (0..30).for_each(|_| p.step(1.0 / 60.0));
         let name = c["move"].text();
@@ -151,6 +175,8 @@ fn says_what_is_wrong() {
     assert_eq!(wrong(p.animate("nope", None)), "Unknown animation \"nope\"");
     assert_eq!(wrong(p.shape([("nope", 1.0)])), "Unknown shape \"nope\"");
     assert_eq!(wrong(p.viseme(22, 1.0)), "Unknown viseme 22");
+    assert_eq!(wrong(p.speak_alone(&[(2, 0.0), (22, 0.1)], None)), "Unknown viseme 22");
+    assert_eq!(p.weight("nope").unwrap_err().to_string(), "Unknown shape \"nope\"");
     assert!(wrong(p.mime("Bună ziua!", "ro")).starts_with("The language \"ro\" isn't loaded"));
     assert!(wrong(p.mime("Привет", "en")).starts_with("English can't be read in this alphabet"));
     assert_eq!(Face::read(b"hello").unwrap_err().to_string(), "This is not a .masc file");

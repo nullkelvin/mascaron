@@ -23,16 +23,19 @@ def test_player():
                 if what == "voice":
                     sound = iter(a[2])
                     a[2] = lambda sound=sound, last=a[2][-1]: next(sound, last)
-                getattr(p, "speak" if what == "voice" else what)(*a)
+                if what in ("sounds", "mimeTo"):
+                    sound = iter(a[-1] or [])
+                    a = [*a[:-2], *([1] if what == "mimeTo" else []), a[-2], a[-1] and (lambda sound=sound, last=(a[-1] or [0])[-1]: next(sound, last))]
+                getattr(p, {"voice": "speak", "sounds": "speak", "mimeTo": "mime"}.get(what, what))(*a)
         p.step(script["step"])
         if k < len(want["moments"]) and want["moments"][k]["frame"] == n:
             m, i = want["moments"][k], script["dots"]
             assert p.speaking == m["speaking"], n
-            worst, k = max(worst, np.abs(p.R.T.ravel() - m["turn"]).max(), np.abs(np.c_[p.pos[i], p.visible[i], p.light[i]] - np.array(m["dots"])).max()), k + 1
+            worst, k = max(worst, np.abs(np.array([p.mouth_open, p.weight("smile"), p.weight("lipsShut")]) - m["mouth"]).max(), np.abs(p.R.T.ravel() - m["turn"]).max(), np.abs(np.c_[p.pos[i], p.visible[i], p.light[i]] - np.array(m["dots"])).max()), k + 1
     wrong = [t for l, t, s in want["read"] if p.reader.ipa(t, l) != s]
     pics, off = json.loads((ROOT / "spec/tests/pictures.json").read_text()), 0
     for c in pics["cases"]:
-        q = Player(face, seed=pics["seed"], mode=c["mode"], background=(0.2, 0.4, 0.6))
+        q = Player(face, seed=pics["seed"], mode=c["mode"], mid=c.get("mid"), background=(0.2, 0.4, 0.6))
         q.express("smile")
         for _ in range(30):
             q.step(1 / 60)

@@ -29,6 +29,8 @@ Or as an element, with the player in its `player` property:
 <mascaron-face src="ana.masc" mode="photo" expression="smile" style="height: 400px"></mascaron-face>
 ```
 
+For a large face, let the graphics card draw it: `player.attach(canvas, { webgl: true })` or `<mascaron-face webgl>`. `player.pause()` and `player.resume()` hold it still.
+
 It has no dependencies, and types for TypeScript are included. It also runs in Node, where `paint(width, height)` gives you the pixels.
 
 ## Tell it what to do
@@ -39,7 +41,8 @@ player.mime('Nice to meet you!', 'en');  // moves the lips, silently
 await player.learn('ro.lang');           // 41 more languages, a small file each
 player.mime('Bună ziua!', 'ro');
 player.mime('bɔ̃ʒuʁ', 'ipa');             // or phonetic text from any other tool
-player.speak(shapes, { audio });         // a real voice, lips in step
+player.speak(sounds, { audio });         // a real voice, lips in step: mouth shapes or phonetic text with times
+player.mime('Hello!', 'en', { audio });  // a voice without times
 player.follow(0.6, 0.4);                 // eyes and head follow a point
 player.exit('shatter');                  // 27 dot animations
 ```

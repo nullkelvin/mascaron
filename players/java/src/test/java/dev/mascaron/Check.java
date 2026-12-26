@@ -24,6 +24,14 @@ public class Check {
             case "wink": p.wink((String) a.get(2)); break;
             case "viseme": if (a.get(2) == null) p.releaseMouth(); else p.viseme(whole(a.get(2)), num(a.get(3))); break;
             case "speak": case "voice": { List<Object> l = list(a.get(2)); int[] v = new int[l.size()]; double[] t = new double[v.length]; for (int i = 0; i < v.length; i++) { v[i] = whole(list(l.get(i)).get(0)); t[i] = num(list(l.get(i)).get(1)); } List<Object> sound = a.size() > 4 ? list(a.get(4)) : null; int[] asked = {0}; p.speak(v, t, num(a.get(3)), sound == null ? null : () -> num(sound.get(Math.min(asked[0]++, sound.size() - 1)))); break; }
+            case "sounds": case "mimeTo": {
+                List<Object> told = a.get(a.size() - 1) == null ? null : list(a.get(a.size() - 1)); int[] asked = {0}; double length = num(a.get(a.size() - 2));
+                Player.Clock clock = told == null ? null : () -> num(told.get(Math.min(asked[0]++, told.size() - 1)));
+                if (a.get(1).equals("mimeTo")) { p.mime((String) a.get(2), (String) a.get(3), length, clock); break; }
+                List<Object> l = list(a.get(2)); String[] v = new String[l.size()]; double[] t = new double[v.length];
+                for (int i = 0; i < v.length; i++) { v[i] = (String) list(l.get(i)).get(0); t[i] = num(list(l.get(i)).get(1)); }
+                p.speak(v, t, length, clock); break;
+            }
             case "mime": p.mime((String) a.get(2), (String) a.get(3)); break;
             case "turn": p.turn(num(a.get(2)), num(a.get(3)), true); break;
             case "shape": { Map<String, Double> m = new HashMap<>(); for (Map.Entry<String, Object> e : map(a.get(2)).entrySet()) m.put(e.getKey(), num(e.getValue())); p.shape(m); break; }
@@ -44,6 +52,7 @@ public class Check {
             if (k == moments.size() || whole(map(moments.get(k)).get("frame")) != n) continue;
             Map<String, Object> m = map(moments.get(k++));
             if (!m.get("speaking").equals(p.isSpeaking())) worst = 1;
+            near(p.getMouthOpen(), list(m.get("mouth")).get(0)); near(p.weight("smile"), list(m.get("mouth")).get(1)); near(p.weight("lipsShut"), list(m.get("mouth")).get(2));
             for (int i = 0; i < 9; i++) near(p.turnedBy[i], list(m.get("turn")).get(i));
             for (int i = 0; i < which.size(); i++) { int d = whole(which.get(i)); List<Object> w = list(list(m.get("dots")).get(i)); for (int j = 0; j < 3; j++) near(p.pos[d * 3 + j], w.get(j)); near(p.visible[d], w.get(3)); near(p.light[d], w.get(4)); }
         }
@@ -55,7 +64,7 @@ public class Check {
         for (Object x : list(pictures.get("cases"))) {
             Map<String, Object> c = map(x);
             Player q = new Player(face, whole(pictures.get("seed")));
-            q.mode = (String) c.get("mode"); q.background = new double[] {0.2, 0.4, 0.6};
+            q.mode = (String) c.get("mode"); q.background = new double[] {0.2, 0.4, 0.6}; q.mid = c.get("mid") == null ? null : list(c.get("mid")).stream().mapToDouble(Json::num).toArray();
             q.express("smile");
             for (int i = 0; i < 30; i++) q.step(1 / 60.0);
             String move = (String) c.get("move"), way = move.isEmpty() ? "" : face.moves.get(move).group;
