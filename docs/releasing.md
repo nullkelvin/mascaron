@@ -1,6 +1,6 @@
 # Releasing
 
-Every package has the same version. A tag with that number starts [release.yml](../.github/workflows/release.yml), which tests everything, waits for your OK, and publishes. A published version can't be changed or replaced, only followed by a new one.
+Every package has the same version. A tag with that number starts [release.yml](../.github/workflows/release.yml), which tests everything and publishes. A published version can't be changed or replaced, only followed by a new one.
 
 ```sh
 tools/release/version.py 0.2.0
@@ -15,9 +15,28 @@ On a Mac, also run `maker/check.sh swift` before a release. [mac.yml](../.github
 
 Swift and C++ need no registry: people get them straight from the tag. That is why the maker's C code is in git, although [build.sh](../maker/build.sh) writes it.
 
+## Updates from Dependabot
+
+[Dependabot](../.github/dependabot.yml) looks for new versions once a week. Once a day, [dependabot.yml](../.github/workflows/dependabot.yml) merges its pull requests that passed all checks, and releases them together as the next patch version. Whatever else is on `main` goes out with them.
+
+These wait for you: major versions, the Rust widgets, and what isn't green. After you merge one, it goes out with the next release.
+
+The checks build every package, but can't try the sign-in and the upload. If those break, the release stops there: see *If something fails*.
+
+Once, to let it push:
+
+```sh
+ssh-keygen -t ed25519 -N '' -C release -f release_key
+pbcopy < release_key.pub   # GitHub, Settings, Deploy keys: add it with "Allow write access"
+pbcopy < release_key       # GitHub, Settings, Secrets and variables, Actions: the secret RELEASE_KEY
+rm release_key release_key.pub
+```
+
+To pause it, disable the workflow *Dependabot* under *Actions*.
+
 ## Once: accounts
 
-**GitHub**, in the settings of the repository: under *Environments*, make `release`. Turn on *Required reviewers* with yourself, and allow only tags like `*.*.*`.
+**GitHub**, in the settings of the repository: under *Environments*, make `release`, and allow only tags like `*.*.*`. Leave *Required reviewers* off: Dependabot's releases go out by themselves, and the registries accept only this one environment.
 
 | Registry | What to set up |
 |---|---|

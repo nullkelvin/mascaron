@@ -14,10 +14,15 @@ have() { if command -v "$1" >/dev/null 2>&1; then echo "== $2"; else echo "== $2
 # The makers for C#, Java and Dart are translated from Rust, and aren't in git
 made() { [ -f maker/java/src/main/translated/dev/mascaron/maker/Core.java ] || maker/build.sh; }
 
-npm_packages() { for p in players/js maker/js; do (cd "$p" && npm pack --silent --pack-destination "$dist"); done; }
+# npm and Python: also installs what it built, and starts it
+npm_packages() {
+  for p in players/js maker/js; do (cd "$p" && npm pack --silent --pack-destination "$dist"); done
+  (cd "$(mktemp -d)" && npm install --silent "$dist/mascaron-$version.tgz" "$dist/mascaron-maker-$version.tgz" && node --input-type=module --eval 'import "mascaron"; import "mascaron-maker"')
+}
 python_packages() {
   for p in . players/python; do uv build --quiet "$p" --out-dir "$dist"; done
   uvx --quiet twine check --strict "$dist"/*.whl "$dist"/*.tar.gz
+  uv run --quiet --no-project --isolated --with "$dist/mascaron-$version-py3-none-any.whl" --with "$dist/mascaron_player-$version-py3-none-any.whl" python -c 'import mascaron.cli, mascaron_player'
 }
 csharp_packages() {
   made

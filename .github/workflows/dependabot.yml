@@ -1,0 +1,22 @@
+# Once a day: merges Dependabot's pull requests that passed all checks, and releases them together as the next patch version.
+# A major version waits for you. The key and the settings: docs/releasing.md
+name: Dependabot
+on:
+  schedule: [{ cron: '17 5 * * *' }]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pull-requests: read
+  checks: read
+concurrency: { group: dependabot }
+
+jobs:
+  release:
+    if: github.repository == 'nullkelvin/mascaron'
+    runs-on: ubuntu-latest
+    steps:
+      # GitHub's own token may not merge a change to a workflow, and its tags don't start release.yml. This key can do both
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: main, fetch-depth: 0, ssh-key: '${{ secrets.RELEASE_KEY }}' }
+      - run: tools/release/dependabot.sh
+        env: { GH_TOKEN: '${{ github.token }}' }

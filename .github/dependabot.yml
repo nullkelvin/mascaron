@@ -1,26 +1,25 @@
 # New versions of what this repository depends on, once a week. Security fixes come at once and don't need this file.
+# workflows/dependabot.yml merges and releases what passes the checks. Major versions come one by one, and wait for you.
 # Left out on purpose: the maker (maker/Cargo.toml). A new version of a crate there changes the WebAssembly file and the C code
 # in git, so it needs maker/build.sh by hand, and the check fails without it. That goes for security fixes too.
 version: 2
 updates:
-  # The checks on a pull request don't run release.yml, so read what changed for the actions that only it uses.
-  # A change to site.yml puts the website online again.
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
     cooldown: { default-days: 7 }
     groups:
-      actions: { patterns: ['*'] }
+      actions: { update-types: [minor, patch] }
 
-  # Cloudflare's tool. Merging this puts the website online again.
+  # Cloudflare's tool
   - package-ecosystem: npm
     directory: /site
     schedule: { interval: weekly }
     cooldown: { default-days: 7 }
     groups:
-      site: { patterns: ['*'] }
+      site: { update-types: [minor, patch] }
 
-  # Only when a new version is outside the range in Cargo.toml. It may need a higher rust-version there, which no check tests.
+  # These always wait for you. They only come when a new version is outside the range in Cargo.toml. It may need a higher rust-version there, which no check tests.
   - package-ecosystem: cargo
     directories: [/players/rust/egui, /players/rust/iced]
     schedule: { interval: weekly }
