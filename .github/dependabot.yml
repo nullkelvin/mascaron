@@ -25,7 +25,6 @@ updates:
     directories: [/players/rust/egui, /players/rust/iced]
     schedule: { interval: weekly }
     cooldown: { default-days: 7 }
-    versioning-strategy: increase-if-necessary
     groups:
       egui: { patterns: [egui, eframe] }
       iced: { patterns: [iced, iced_widget] }
