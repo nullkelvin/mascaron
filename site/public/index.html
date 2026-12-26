@@ -168,9 +168,12 @@ h3{font-size:18px}
 #bot canvas{touch-action:pan-y!important}
 .chat #state{text-align:center;color:var(--skin);margin:0 0 14px}
 #said{display:grid;gap:10px;min-height:128px;align-content:start}
-#said p{margin:0;color:var(--ink);max-width:85%;width:fit-content;padding:9px 14px;border-radius:10px;border:1px solid var(--line)}
-#said .you{justify-self:end;background:#1a3235}
-.asks{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+#said p{margin:0;color:var(--ink);max-width:85%;width:fit-content;padding:9px 14px;border-radius:16px 16px 16px 4px;background:#172d30}
+#said .you{justify-self:end;border-radius:16px 16px 4px;background:#24454a}
+.asks{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.asks p{flex-basis:100%;font-size:14px}
+.asks button{border-color:var(--skin);color:var(--skin)}
+@media(hover:hover){.asks button:hover{background:var(--skin);color:#1d120a}}
 .chat .small{font-size:14px;margin-top:12px}
 .chat .small span{display:block}
 #loud{position:absolute;z-index:1;right:12px;top:12px;width:44px;height:44px;padding:0;display:grid;place-items:center;background:var(--bg);color:var(--soft)}
@@ -306,7 +309,8 @@ footer a{display:inline-flex;align-items:center;min-height:44px}
       <button type="button" id="loud" aria-pressed="true" aria-label="Voice" title="Voice on or off"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path class="on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.2a8.2 8.2 0 0 1 0 11.6"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
       <p id="state" role="status">Listening</p>
       <div id="said"><p class="you">Is the report done?</p><p class="she">Yes, it is done. I put it in your folder.</p></div>
-      <div class="asks" role="group" aria-label="Ask her">
+      <div class="asks" role="group" aria-labelledby="asks">
+        <p id="asks">Ask her a question:</p>
         <button type="button" data-q="0">Is the report done?</button>
         <button type="button" data-q="1">Can you open this file?</button>
         <button type="button" data-q="2">Who are you?</button>
