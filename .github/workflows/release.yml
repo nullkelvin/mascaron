@@ -116,7 +116,8 @@ jobs:
     permissions: { contents: read, id-token: write }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0, signs in to pub.dev too
+      # It signs in to pub.dev too
+      - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
       - run: maker/build.sh
       - run: dart pub publish --force
         working-directory: maker/dart
