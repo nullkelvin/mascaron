@@ -1,20 +1,18 @@
-# Once a day: merges Dependabot's pull requests that passed all checks. If the maker's libraries are among them, it also builds
-# the maker again and releases the next patch version. Big steps wait for you. The key for it: docs/releasing.md
+# Once a day: merges newer versions of the maker's libraries that passed all checks, builds the maker again and releases the next
+# patch version. Big steps, and everything else from Dependabot, wait for you: docs/releasing.md
 name: Dependabot
 on:
   schedule: [{ cron: '17 5 * * *' }]
   workflow_dispatch:
-permissions:
-  contents: read
-  pull-requests: read
-  checks: read
+permissions: {}
 concurrency: { group: dependabot }
 
 jobs:
-  # Runs code from the libraries, so it doesn't get the key
+  # Runs code from the libraries, so it may only read
   build:
     if: github.repository == 'nullkelvin/mascaron' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    permissions: { contents: read, pull-requests: read, checks: read }
     outputs:
       pulls: ${{ steps.pick.outputs.pulls }}
       version: ${{ steps.merge.outputs.version }}
@@ -35,26 +33,28 @@ jobs:
         if: steps.merge.outputs.version
         with: { name: maker, path: "maker/c/mascaron_maker*\nsrc/mascaron/data/mascaron_maker.wasm", if-no-files-found: error }
 
-  # GitHub's own token may not merge changes to workflows, and what it pushes starts no other workflow. The key can do both
   push:
     needs: build
-    if: needs.build.outputs.pulls || needs.build.outputs.version
+    if: needs.build.outputs.version
     runs-on: ubuntu-latest
+    permissions: { contents: write, actions: write }
+    env: { VERSION: '${{ needs.build.outputs.version }}' }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { fetch-depth: 0, ssh-key: '${{ secrets.RELEASE_KEY }}' }
+        with: { fetch-depth: 0 }
       - run: tools/release/dependabot.sh merge
         env: { PULLS: '${{ needs.build.outputs.pulls }}' }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        if: needs.build.outputs.version
         with: { name: maker, path: '${{ runner.temp }}/maker' }
-      - if: needs.build.outputs.version
-        run: |
+      - run: |
           cp "$RUNNER_TEMP"/maker/maker/c/mascaron_maker* maker/c/
           cp "$RUNNER_TEMP"/maker/src/mascaron/data/mascaron_maker.wasm src/mascaron/data/
           git commit --quiet --all --message "Version $VERSION"
           git tag "$VERSION"
-        env: { VERSION: '${{ needs.build.outputs.version }}' }
-      # The tag starts release.yml, which tests everything again before it publishes
-      - run: git push --atomic origin HEAD:main $VERSION
-        env: { VERSION: '${{ needs.build.outputs.version }}' }
+          git push --atomic origin HEAD:main "$VERSION"
+      # What a workflow pushes starts no other workflow, so these are started here. release.yml tests everything again first
+      - run: |
+          gh workflow run release.yml --ref "$VERSION"
+          gh workflow run site.yml --ref main
+          gh workflow run mac.yml --ref main
+        env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}' }

@@ -1,7 +1,8 @@
 # New versions of what this repository depends on, once a week. Security fixes come at once and don't need this file.
-# workflows/dependabot.yml merges what passes the checks. Big steps come one by one, and wait for you.
+# workflows/dependabot.yml merges and releases small steps of the maker's libraries. Everything else waits for you.
 version: 2
 updates:
+  # The checks on a pull request don't run release.yml, so read what changed for the actions that only it uses
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
@@ -9,7 +10,7 @@ updates:
     groups:
       actions: { update-types: [minor, patch] }
 
-  # Cloudflare's tool
+  # Cloudflare's tool. Merging this puts the website online again
   - package-ecosystem: npm
     directory: /site
     schedule: { interval: weekly }
