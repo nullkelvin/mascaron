@@ -44,6 +44,8 @@ faces/windswept.masc was made from an AI-made portrait on StockCake, dedicated t
 The website in site/ uses the typeface Figtree, Copyright 2022 The Figtree Project Authors, SIL Open Font License 1.1:
   site/public/fonts/OFL.txt
 Its pictures come from the same CC0 portrait as faces/windswept.masc.
+The recordings in site/public/voice are synthetic speech, made with Kokoro-82M by hexgrad (its voices af_heart and am_michael), Apache License 2.0:
+  https://huggingface.co/hexgrad/Kokoro-82M
 
 --------------------------------------------------------------------------------
 
