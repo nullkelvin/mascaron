@@ -140,6 +140,10 @@ h1{font-size:clamp(30px,3vw,42px)}
 #intro p{margin:14px 0 22px;color:var(--soft);font-size:17px;line-height:1.5}
 .go{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--skin);color:#1d120a;font-weight:600;text-decoration:none}
 .go:hover{background:#f3bd92}
+#intro .hand{min-height:44px;margin-top:18px;padding:0 18px;font-size:16px}
+#stage{container-type:size}
+@container (max-height:450px){#intro .hand{display:none}}   /* no room for it on a low screen; it is under Make your own too */
+#prompt{white-space:pre-wrap;overflow-wrap:anywhere}
 a:focus-visible{outline:2px solid var(--skin);outline-offset:3px;border-radius:4px}
 /* a visitor's own photo: what the first screen says and offers before, during and after */
 .own{display:flex;flex-wrap:wrap;gap:10px}
@@ -157,7 +161,7 @@ a:focus-visible{outline:2px solid var(--skin);outline-offset:3px;border-radius:4
 .off #tabs,.off #panel,.off .own,.off .safe{display:none!important}
 @media(max-width:1179px){
   #intro{position:static;transform:none;width:auto;flex-basis:100%;text-align:center;padding:2px 0 4px}
-  #intro p{display:none}
+  #intro p,#intro .hand{display:none}
   #intro p.say{display:block;margin:4px 0 0;font-size:15px}
   #intro .safe{display:flex;justify-content:center;margin:4px 0 0;font-size:14px}
   .own{justify-content:center;gap:8px;margin-top:8px}
@@ -236,6 +240,7 @@ footer a{display:inline-flex;align-items:center;min-height:44px}
       <button type="button" class="go" id="save" hidden>Download .masc<span>&nbsp;file</span></button>
     </div>
     <p class="safe"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg><span>Your photo stays in your browser.<span> It is never uploaded.</span></span></p>
+    <button type="button" class="hand">Copy prompt for my AI agent</button>
     <input type="file" id="file" accept="image/*" hidden></div>
 </header>
 <div id="stage" class="mono"><div id="face"></div><svg id="draw" hidden aria-label="Click to add points, or drag to draw a path for the eyes"><path id="trace"/><g id="dots"></g><circle id="now" r="7"/></svg><div id="caption"><p id="note" role="status"></p><p id="aside" role="status"></p></div><span class="n" id="n" role="status">Loading the dots</span><div id="mine" hidden><img id="shot" alt="Your photo"><button type="button" id="another">Another photo</button><button type="button" id="hers">Sample face</button></div></div>
@@ -379,6 +384,17 @@ footer a{display:inline-flex;align-items:center;min-height:44px}
 <section class="more" id="use">
   <h2>Make your own</h2>
   <div class="use">
+    <article class="wide">
+      <div class="cap"><h3>Let your AI agent add it</h3><button type="button" class="hand">Copy prompt</button></div>
+      <pre id="prompt"><code>Add a talking Mascaron face to this project. Mascaron shows an animated 3D face made of dots that moves its lips to text or to a voice. It is free and open source.
+
+1. Read https://mascaron.dev/llms.txt first. It has the install line for each programming language, the code and the commands. If you can't open it, read https://github.com/nullkelvin/mascaron instead.
+2. Look at this project and pick the player that fits its language and UI toolkit.
+3. Use the ready-made face windswept.masc, unless I give you a portrait photo or a .masc file.
+4. Put the face where it fits. If the project has a chat or an AI agent, let the face look thoughtful while it waits for an answer, then move its lips to the answer. If there is no obvious place, ask me.
+5. Run the project and check that the face shows up and its lips move.</code></pre>
+      <p>Paste it into Claude Code, Cursor, Codex or any other coding agent, inside your project. The details for agents are in <a href="llms.txt">llms.txt</a>. To do it by hand, read on.</p>
+    </article>
     <article>
       <div class="cap"><h3>Start from any portrait</h3><button type="button">Copy</button></div>
       <pre><code>uvx mascaron portrait.jpg --open</code></pre>
@@ -1045,7 +1061,17 @@ face->player.exit("shatter");`
   player.speak(shapes, { audio });
 }`]]);
 
-  document.querySelectorAll('.cap button, .get button').forEach(b => b.addEventListener('click', async () => {
+  // the prompt for an AI agent: one text, two buttons
+  document.querySelectorAll('.hand').forEach(b => {
+    const label = b.textContent; let back = 0;
+    b.addEventListener('click', async () => {
+      let done = 'Copied';
+      b.style.minWidth = b.offsetWidth + 'px';   // the new word is shorter, and the button stays as it is
+      try { await navigator.clipboard.writeText($('prompt').textContent); } catch { done = 'Selected'; $('prompt').scrollIntoView({ block: 'center' }); getSelection().selectAllChildren($('prompt')); }
+      b.textContent = done; clearTimeout(back); back = setTimeout(() => { b.textContent = label; }, 2400);
+    });
+  });
+  document.querySelectorAll('.cap button:not(.hand), .get button').forEach(b => b.addEventListener('click', async () => {
     let code = b.previousElementSibling || b;
     if (!b.closest('.get')) for (code = b.parentElement; code.tagName !== 'PRE';) code = code.nextElementSibling;
     let done = 'Copied';
