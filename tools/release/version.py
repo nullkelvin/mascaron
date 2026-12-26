@@ -33,6 +33,7 @@ FILES = {
     "maker/readme.md": [rf'dev\.mascaron:[a-z-]+:{V}"', rf"GIT_TAG {V}"],
     "readme.md": [rf'dev\.mascaron:[a-z-]+:{V}"'],
     "site/public/index.html": [rf'dev\.mascaron:[a-z-]+:{V}\\"', rf"mascaron/{V}/players"],
+    "site/public/llms.txt": [rf'dev\.mascaron:[a-z-]+:{V}"', rf"from version {V}", rf"mascaron/{V}/players"],
     "players/readme.md": [rf'dev\.mascaron:[a-z-]+:{V}"', rf'from: "{V}"', rf"GIT_TAG {V}", rf"mascaron/{V}/players"],
 }
 

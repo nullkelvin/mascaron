@@ -111,12 +111,16 @@ h1{font-size:clamp(30px,3vw,42px)}
 #intro p{margin:14px 0 22px;color:var(--soft);font-size:17px;line-height:1.5}
 .go{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--skin);color:#1d120a;font-weight:600;text-decoration:none}
 .go:hover{background:#f3bd92}
+#intro .hand{pointer-events:auto;min-height:44px;margin-top:10px;padding:0 18px;font-size:16px}
+#stage{container-type:size}
+@container (max-height:480px){#intro .hand{display:none}}   /* no room for it on a low screen; it is under Make your own too */
+#prompt{white-space:pre-wrap;overflow-wrap:anywhere}
 a:focus-visible{outline:2px solid var(--skin);outline-offset:3px;border-radius:4px}
 #still{position:absolute;inset:0;margin:auto;width:min(92%,560px);height:80%;object-fit:contain}
 .off #faces,.off #talk,.off #moves,.off #track,.off .bar{display:none}
 @media(max-width:1179px){
   #intro{position:static;transform:none;width:auto;flex-basis:100%;text-align:center;padding:2px 0 4px}
-  #intro p,#intro .go{display:none}
+  #intro p,#intro .go,#intro .hand{display:none}
   h1{font-size:clamp(20px,3.2vw,30px)}
 }
 @media(max-width:600px){header{padding:8px 16px 2px;gap:0 12px}header a{font-size:15px}.gh span{padding:0 9px}.gh:not(.counted) b{display:none}.far{display:none!important}h1{font-size:19px}}
@@ -174,7 +178,8 @@ footer a{display:inline-flex;align-items:center;min-height:44px}
 <header><b>Mascaron</b><a href="#agent">For AI agents</a><a class="far" href="#languages">Languages</a><a class="far" href="#how">How it works</a><a class="far" href="#use">Make your own</a><a class="gh" id="gh" href="https://github.com/nullkelvin/mascaron" aria-label="Star Mascaron on GitHub"><span>GitHub</span><span class="stars"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 .9l2.2 4.6 5 .7-3.6 3.5.9 5L8 12.3l-4.5 2.4.9-5L.8 6.2l5-.7z"/></svg><b id="stars">Star</b></span></a>
   <div id="intro"><h1>Turn a portrait into a living face of dots</h1>
     <p>Give your AI agent a natural human face, or use it for anything else. It looks around, thinks, laughs and moves its lips in 42 languages. Program it in JavaScript, Swift, Kotlin, Java, C#, Dart, Rust, Python or C++.</p>
-    <a class="go" href="#agent">Meet her as an agent</a></div>
+    <a class="go" href="#agent">Meet her as an agent</a>
+    <button type="button" class="hand">Copy prompt for my AI agent</button></div>
 </header>
 <div id="stage" class="mono"><div id="face"></div><svg id="draw" hidden aria-label="Click to add points, or drag to draw a path for the eyes"><path id="trace"/><g id="dots"></g><circle id="now" r="7"/></svg><span class="n" id="n" role="status">Loading the dots</span></div>
 <div class="faces" id="faces" role="group" aria-label="Expression">
@@ -294,6 +299,17 @@ footer a{display:inline-flex;align-items:center;min-height:44px}
 <section class="more" id="use">
   <h2>Make your own</h2>
   <div class="use">
+    <article class="wide">
+      <div class="cap"><h3>Let your AI agent add it</h3><button type="button" class="hand">Copy prompt</button></div>
+      <pre id="prompt"><code>Add a talking Mascaron face to this project. Mascaron shows an animated 3D face made of dots that moves its lips to text or to a voice. It is free and open source.
+
+1. Read https://mascaron.dev/llms.txt first. It has the install line for each programming language, the code and the commands. If you can't open it, read https://github.com/nullkelvin/mascaron instead.
+2. Look at this project and pick the player that fits its language and UI toolkit.
+3. Use the ready-made face windswept.masc, unless I give you a portrait photo or a .masc file.
+4. Put the face where it fits. If the project has a chat or an AI agent, let the face look thoughtful while it waits for an answer, then move its lips to the answer. If there is no obvious place, ask me.
+5. Run the project and check that the face shows up and its lips move.</code></pre>
+      <p>Paste it into Claude Code, Cursor, Codex or any other coding agent, inside your project. The details for agents are in <a href="llms.txt">llms.txt</a>. To do it by hand, read on.</p>
+    </article>
     <article>
       <div class="cap"><h3>Start from any portrait</h3><button type="button">Copy</button></div>
       <pre><code>uvx mascaron portrait.jpg --open</code></pre>
@@ -737,7 +753,17 @@ face->player.exit("shatter");`
   player.speak(shapes, { audio });
 }`]]);
 
-  document.querySelectorAll('.cap button, .get button').forEach(b => b.addEventListener('click', async () => {
+  // the prompt for an AI agent: one text, two buttons
+  document.querySelectorAll('.hand').forEach(b => {
+    const label = b.textContent; let back = 0;
+    b.addEventListener('click', async () => {
+      let done = 'Copied';
+      b.style.minWidth = b.offsetWidth + 'px';   // the new word is shorter, and the button stays as it is
+      try { await navigator.clipboard.writeText($('prompt').textContent); } catch { done = 'Selected'; $('prompt').scrollIntoView({ block: 'center' }); getSelection().selectAllChildren($('prompt')); }
+      b.textContent = done; clearTimeout(back); back = setTimeout(() => { b.textContent = label; }, 2400);
+    });
+  });
+  document.querySelectorAll('.cap button:not(.hand), .get button').forEach(b => b.addEventListener('click', async () => {
     let code = b.previousElementSibling || b;
     if (!b.closest('.get')) for (code = b.parentElement; code.tagName !== 'PRE';) code = code.nextElementSibling;
     let done = 'Copied';
