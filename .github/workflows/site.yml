@@ -4,9 +4,9 @@ name: Site
 on:
   push:
     branches: [main]
-    paths: [site/**, languages/*.lang, faces/windswept.masc, src/mascaron/**, .github/workflows/site.yml]
+    paths: [site/**, languages/*.lang, faces/windswept.masc, src/mascaron/**, maker/js/mascaron-maker.js, .github/workflows/site.yml]
   pull_request:
-    paths: [site/**, languages/*.lang, faces/windswept.masc, src/mascaron/**, .github/workflows/site.yml]
+    paths: [site/**, languages/*.lang, faces/windswept.masc, src/mascaron/**, maker/js/mascaron-maker.js, .github/workflows/site.yml]
   workflow_dispatch:
 permissions:
   contents: read
