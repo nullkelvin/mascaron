@@ -1,0 +1,60 @@
+# Once a day: merges newer versions of the maker's libraries that passed all checks, builds the maker again and releases the next
+# patch version. Big steps, and everything else from Dependabot, wait for you: docs/releasing.md
+name: Dependabot
+on:
+  schedule: [{ cron: '17 5 * * *' }]
+  workflow_dispatch:
+permissions: {}
+concurrency: { group: dependabot }
+
+jobs:
+  # Runs code from the libraries, so it may only read
+  build:
+    if: github.repository == 'nullkelvin/mascaron' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions: { contents: read, pull-requests: read, checks: read }
+    outputs:
+      pulls: ${{ steps.pick.outputs.pulls }}
+      version: ${{ steps.merge.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0 }
+      - id: pick
+        run: |
+          pulls=$(tools/release/dependabot.sh pick)
+          printf 'pulls<<END\n%s\nEND\n' "$pulls" | tee -a "$GITHUB_OUTPUT"
+        env: { GH_TOKEN: '${{ github.token }}' }
+      - id: merge
+        run: tools/release/dependabot.sh merge
+        env: { PULLS: '${{ steps.pick.outputs.pulls }}' }
+      - run: maker/build.sh
+        if: steps.merge.outputs.version
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.merge.outputs.version
+        with: { name: maker, path: "maker/c/mascaron_maker*\nsrc/mascaron/data/mascaron_maker.wasm", if-no-files-found: error }
+
+  push:
+    needs: build
+    if: needs.build.outputs.version
+    runs-on: ubuntu-latest
+    permissions: { contents: write, actions: write }
+    env: { VERSION: '${{ needs.build.outputs.version }}' }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0 }
+      - run: tools/release/dependabot.sh merge
+        env: { PULLS: '${{ needs.build.outputs.pulls }}' }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: maker, path: '${{ runner.temp }}/maker' }
+      - run: |
+          cp "$RUNNER_TEMP"/maker/maker/c/mascaron_maker* maker/c/
+          cp "$RUNNER_TEMP"/maker/src/mascaron/data/mascaron_maker.wasm src/mascaron/data/
+          git commit --quiet --all --message "Version $VERSION"
+          git tag "$VERSION"
+          git push --atomic origin HEAD:main "$VERSION"
+      # What a workflow pushes starts no other workflow, so these are started here. release.yml tests everything again first
+      - run: |
+          gh workflow run release.yml --ref "$VERSION"
+          gh workflow run site.yml --ref main
+          gh workflow run mac.yml --ref main
+        env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}' }

@@ -68,6 +68,13 @@ def test_the_same_faces_as_every_other_maker():
     assert len(forced.notes) == 1 and same("pixels", forced)
 
 
+def test_png_and_webp_give_the_same_face(tmp_path):
+    for name in "a.png", "a.webp":
+        Image.open(PHOTO).save(tmp_path / name, lossless=True)
+    png, webp = (make(tmp_path / name, name="face").masc for name in ("a.png", "a.webp"))
+    assert png == webp
+
+
 def test_size_and_place_do_not_matter_much(face, tmp_path):
     page = Image.new("RGB", (1400, 1000), (120, 130, 125))
     page.paste(Image.open(PHOTO).resize((800, 800), Image.LANCZOS).rotate(8, Image.BICUBIC, fillcolor=(120, 130, 125)), (500, 150))

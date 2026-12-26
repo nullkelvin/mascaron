@@ -1,6 +1,6 @@
 # Releasing
 
-Every package has the same version. A tag with that number starts [release.yml](../.github/workflows/release.yml), which tests everything, waits for your OK, and publishes. A published version can't be changed or replaced, only followed by a new one.
+Every package has the same version. A tag with that number starts [release.yml](../.github/workflows/release.yml), which tests everything and publishes. A published version can't be changed or replaced, only followed by a new one.
 
 ```sh
 tools/release/version.py 0.2.0
@@ -15,9 +15,19 @@ On a Mac, also run `maker/check.sh swift` before a release. [mac.yml](../.github
 
 Swift and C++ need no registry: people get them straight from the tag. That is why the maker's C code is in git, although [build.sh](../maker/build.sh) writes it.
 
+## Updates from Dependabot
+
+[Dependabot](../.github/dependabot.yml) looks for new versions once a week. For the maker's libraries the rest goes by itself: once a day, [dependabot.yml](../.github/workflows/dependabot.yml) merges the pull requests that passed all checks, builds the maker again and releases the next patch version, with whatever else is on `main`.
+
+Everything else waits for you: actions, the website's tool, the Rust widgets, and big steps of the maker's libraries. Big are major versions, and in Rust also steps like 0.18 to 0.19. After you merge a big step for the maker, the check on `main` fails until the next run builds and releases it. *Actions*, *Dependabot*, *Run workflow* does that at once.
+
+The checks build every package, but can't try the sign-in and the upload. If those break, the release stops there: see *If something fails*.
+
+To pause it, disable the workflow *Dependabot* under *Actions*.
+
 ## Once: accounts
 
-**GitHub**, in the settings of the repository: under *Environments*, make `release`. Turn on *Required reviewers* with yourself, and allow only tags like `*.*.*`.
+**GitHub**, in the settings of the repository: under *Environments*, make `release`, and allow only tags like `*.*.*`. Leave *Required reviewers* off, because Dependabot's releases go out by themselves.
 
 | Registry | What to set up |
 |---|---|
@@ -51,7 +61,7 @@ Delete the tokens afterwards. Then let the workflow publish the package from the
 
 - [PyPI](https://pypi.org/manage/projects/): *Manage*, *Publishing*, add a GitHub publisher.
 - [crates.io](https://crates.io): in the settings of the crate, *Trusted Publishing*.
-- [pub.dev](https://pub.dev/publishers/mascaron.dev/packages): in the *Admin* tab of the package, *Automated publishing*, with the tag pattern `{{version}}`, and require the environment.
+- [pub.dev](https://pub.dev/publishers/mascaron.dev/packages): in the *Admin* tab of the package, *Automated publishing*, with the tag pattern `{{version}}`, for `push` and `workflow_dispatch` events, and require the environment.
 - [npm](https://www.npmjs.com/settings/nullkelvin/packages): in the settings of the package, *Trusted Publisher*, and allow `npm publish`. Do this right before the second release: npm drops the setting if nothing is published within two days.
 
 ## The website
