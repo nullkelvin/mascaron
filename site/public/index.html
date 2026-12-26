@@ -145,6 +145,7 @@ a:focus-visible{outline:2px solid var(--skin);outline-offset:3px;border-radius:4
 .own{display:flex;flex-wrap:wrap;gap:10px}
 .own button,#mine button{min-height:44px;font-size:16px;white-space:nowrap}
 .own .go{gap:8px;border-color:var(--skin)}
+#own #save{gap:0}
 .own [hidden],#mine[hidden]{display:none}
 #intro .safe{display:flex;gap:8px;align-items:center;margin:14px 0 0;font-size:15px;line-height:1.4}
 .safe svg{flex:none;color:var(--skin)}
@@ -165,7 +166,7 @@ a:focus-visible{outline:2px solid var(--skin);outline-offset:3px;border-radius:4
   #mine img,.safe span span,#intro .told{display:none}
   h1{font-size:clamp(20px,3.2vw,30px)}
 }
-@media(max-width:600px){#code{display:none}.own{gap:6px}.own button:not(#photo){padding:0 10px;font-size:14px}header{padding:8px 16px 2px;gap:0 12px}header a{font-size:15px}.gh span{padding:0 9px}.gh:not(.counted) b{display:none}.far{display:none!important}h1{font-size:19px}}
+@media(max-width:600px){#save span{display:none}.own{gap:6px}.own button:not(#photo){padding:0 9px;font-size:14px}header{padding:8px 16px 2px;gap:0 12px}header a{font-size:15px}.gh span{padding:0 9px}.gh:not(.counted) b{display:none}.far{display:none!important}h1{font-size:19px}}
 @media(max-width:374px){.own{gap:4px}.own button:not(#photo){padding:0 7px;font-size:13px}header{gap:0 8px}.gh span{padding:0 7px}}
 .more{border-top:1px solid var(--line);padding:clamp(48px,7vw,88px) 24px}
 .more>*{max-width:1160px;margin-inline:auto}
@@ -224,8 +225,7 @@ footer a{display:inline-flex;align-items:center;min-height:44px}
       <button type="button" class="go" id="photo"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 12V3M5.5 6.2 9 2.8l3.5 3.4M3 11.5V15h12v-3.5"/></svg>Try your own photo</button>
       <button type="button" id="force" hidden>Use it anyway</button>
       <button type="button" id="cancel" hidden>Cancel</button>
-      <button type="button" class="go" id="save" hidden>Save my face</button>
-      <button type="button" id="code" hidden>Copy the code</button>
+      <button type="button" class="go" id="save" hidden>Download .masc<span>&nbsp;file</span></button>
     </div>
     <p class="safe"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg><span>Your photo stays in your browser.<span> It is never uploaded.</span></span></p>
     <input type="file" id="file" accept="image/*" hidden></div>
@@ -796,7 +796,7 @@ const player = new Player(await read(face.masc));</code></pre>
       h.textContent = title; p.textContent = text; p.classList.toggle('say', text !== hello[1] && text !== moves);
       document.querySelector('.safe').classList.toggle('told', state === 'done');
       $('photo').hidden = state !== 'start'; $('cancel').hidden = state !== 'busy'; $('force').hidden = true;
-      $('save').hidden = $('code').hidden = $('mine').hidden = state !== 'done';
+      $('save').hidden = $('mine').hidden = state !== 'done';
       if (focus) $(focus).focus({ preventScroll: true });
     };
     const rest = focus => yours ? tell('done', `This is you, in ${yours.dots.toLocaleString('en')} dots`, moves, focus) : tell('start', ...hello, focus);
@@ -847,11 +847,7 @@ const player = new Player(await read(face.masc));</code></pre>
     $('save').addEventListener('click', () => {
       const a = document.createElement('a'), url = URL.createObjectURL(new Blob([yours.masc]));
       a.href = url; a.download = 'my-face.masc'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1e4);
-      note('Saved as my-face.masc. The code shows it on your own page.');
-    });
-    $('code').addEventListener('click', async () => {
-      const code = "// npm install mascaron\nimport { load, Player } from 'mascaron';\n\nconst player = new Player(await load('my-face.masc'), { mode: 'photo' });\nplayer.attach(document.querySelector('canvas'));\nplayer.mime('Hello!', 'en');\n";
-      try { await navigator.clipboard.writeText(code); note('Copied. It goes with the file from Save my face.'); } catch { note('This browser didn\u2019t allow copying. The same code is under Make your own.'); }
+      note('Downloaded. How to use it is further down, under Make your own.');
     });
     const files = e => [...e.dataTransfer?.types || []].includes('Files');
     let over = 0;
