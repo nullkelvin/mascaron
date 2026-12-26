@@ -32,44 +32,65 @@
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
-#demo{display:grid;grid-template-rows:auto minmax(300px,1fr) auto auto auto auto auto;grid-template-columns:minmax(0,1fr);min-height:max(600px,100vh);min-height:max(600px,100svh);line-height:1.4}
+#demo{display:grid;grid-template-rows:auto minmax(300px,1fr) auto auto;grid-template-columns:minmax(0,1fr);min-height:max(600px,100vh);min-height:max(600px,100svh);line-height:1.4}
 #stage{position:relative;min-height:0;transition:background .3s}
-.bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:center;padding:8px 16px 18px}
-.faces{display:flex;gap:8px;overflow-x:auto;padding:12px 16px 4px;scrollbar-width:none}
-.faces::before,.faces::after{content:"";margin:auto}
-.faces button{flex:none;min-width:max-content;white-space:nowrap}
-#talk{padding:4px 0 0}
-#talk[hidden]{display:none}
-#line{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:4px 16px 0;margin:0}
-#words{flex:1 1 220px;max-width:460px}
+/* the controls: a row of tabs and one panel. The panel has the same height for every tab, so nothing moves and the face keeps its size */
+#tabs{display:flex;justify-content:center;gap:4px;padding:0 8px;border-bottom:1px solid var(--line)}
+#tabs button{position:relative;border:0;border-radius:0;padding:0 16px;color:var(--soft);white-space:nowrap}
+#tabs button:hover{background:none;color:var(--ink)}
+#tabs [aria-selected=true]{color:var(--ink)}
+#tabs [aria-selected=true]::after{content:"";position:absolute;inset:auto 0 -1px;height:2px;background:var(--skin)}
+#panel{--b:36px;height:172px;padding:14px 24px 16px}
+.pane{height:100%;max-width:1160px;margin:auto;overflow-y:auto}
+.pane[hidden]{display:none}
+.pane button,.pane input,.pane select{min-height:var(--b);font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:8px 6px;justify-content:center;align-content:start}
+.chips button{flex:none;padding:0 12px;white-space:nowrap}
+.pane p{margin:12px 0 0;text-align:center;color:var(--soft);font-size:14px}
+#line{display:flex;gap:8px;justify-content:center;margin:0 0 16px}
+#words{flex:0 1 460px}
+#lang{flex:0 1 230px}
+#shapes button{font-weight:400;padding:0 11px}
+#say{flex:none;background:var(--skin);border-color:var(--skin);color:#1d120a}
+#say:hover{background:#f3bd92}
+.row{display:flex;gap:6px;align-items:center}
+.row+.row{margin-top:8px}
+.row span{flex:none;width:46px;color:var(--soft);font-size:14px}
+#p-moves>div{width:max-content;max-width:100%;margin:auto}
+.row button.runs{border-color:var(--skin);color:var(--skin)}
+#note{position:absolute;z-index:2;left:50%;bottom:8px;transform:translateX(-50%);width:max-content;max-width:min(560px,calc(100% - 32px));margin:0;text-align:center;color:var(--soft);font-size:15px;overflow-wrap:anywhere;pointer-events:none;border-radius:6px;background:#0f2224d9;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 input,select{font:16px/1 Figtree,system-ui,sans-serif;color:var(--ink);background:#0b1a1c;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 12px}
 input:focus-visible,select:focus-visible{outline:2px solid var(--skin);outline-offset:1px}
-#note{margin:6px 16px 0;text-align:center;color:var(--soft);min-height:1.4em;overflow-wrap:anywhere;font-size:14px}
-#shapes button{padding:0 12px;font-weight:400}
-#moves{padding-top:4px}
-#moves[hidden]{display:none}
-#moves .faces{padding:6px 16px 0;gap:6px;align-items:center}
-#moves .faces button{padding:0 12px}
-#moves .faces span{flex:none;width:42px;color:var(--soft);font-size:14px}
-#moves p{margin:6px 16px 0;text-align:center;color:var(--soft);font-size:14px}
-#moves button.runs{border-color:var(--skin);color:var(--skin)}
 #draw{position:absolute;inset:0;width:100%;height:100%;z-index:1;cursor:crosshair;touch-action:none}
 #draw[hidden],#track[hidden]{display:none}
 #trace{fill:none;stroke:var(--skin);stroke-width:2;stroke-dasharray:2 7;stroke-linecap:round;opacity:.8}
 #dots circle{fill:var(--bg);stroke:var(--skin);stroke-width:2}
 #now{fill:var(--skin)}
-#track{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:center;padding:10px 16px 0}
+#track{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:center;margin-top:12px}
 #track label{display:flex;gap:10px;align-items:center;color:var(--soft)}
 #secs{accent-color:var(--skin);width:120px;padding:0;border:0;background:none}
-#tip{flex-basis:100%;margin:0;text-align:center;color:var(--soft);font-size:14px;min-height:1.4em}
-@media(max-width:600px){.tints button{padding:0 11px}.faces button{padding:0 12px}#faces{display:grid;grid-auto-flow:column;grid-template-rows:auto auto;grid-auto-columns:max-content;justify-content:start}#faces::before,#faces::after{content:none}
-body.route #faces,body.route #n{display:none}#track button{padding:0 11px}#secs{width:74px}#track{gap:6px 8px;padding:10px 8px 0}}
-@media(min-width:601px){#faces{flex-wrap:wrap;justify-content:center}#faces::before,#faces::after{content:none}}
-@media(max-width:600px),(max-height:899px){body.moves #faces{display:none}}
-#moves .faces::before,#moves .faces::after{content:none}
-@media(max-width:600px){body.moves .n{display:none}}
-@media(min-width:601px){#moves:not([hidden]){display:grid;grid-template-columns:minmax(0,max-content);justify-content:center}}
-@media(pointer:fine){button,input,select{min-height:36px;font-size:15px}#faces{gap:6px}#faces button{padding:0 12px}}
+#secs-now{min-width:2.6em}
+#p-colour .tints{width:max-content;margin:auto}
+@media(max-width:999px){#panel{height:206px}#note:not(:empty)+.n{display:none}}
+@media(pointer:coarse){#panel{--b:44px;height:224px}}
+/* narrow: the buttons run sideways in rows, two screens at most */
+@media(max-width:700px){
+  #tabs{gap:0;padding:0;justify-content:space-evenly}#tabs button{padding:0 7px;font-size:14px}
+  #panel{height:224px;padding:12px 0}
+  .pane{padding:0 16px}
+  .chips.long{display:grid;grid-auto-flow:column;grid-template-rows:repeat(4,var(--b));grid-auto-columns:max-content;justify-content:start;gap:6px}
+  #shapes.long{grid-template-rows:repeat(2,var(--b))}
+  .side{overflow-x:auto;overflow-y:hidden;margin:0 -16px;padding:0 16px;-webkit-mask:linear-gradient(90deg,#0000,#000 16px calc(100% - 32px),#0000);mask:linear-gradient(90deg,#0000,#000 16px calc(100% - 32px),#0000)}
+  #line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;margin-bottom:6px}
+  #lang{grid-column:1/-1;grid-row:2}
+  #p-moves>div{margin:0 -16px;width:auto;max-width:none}
+  .row{width:max-content}.row span{position:sticky;left:-16px;z-index:1;width:62px;margin-left:-16px;padding-left:16px;align-self:stretch;display:flex;align-items:center;background:var(--bg)}.row+.row{margin-top:6px}
+  #p-eyes .chips{display:grid;grid-template-columns:repeat(2,minmax(0,170px));gap:6px}
+  #p-eyes .chips button{padding:0 11px}#track button{padding:0 9px;font-size:14px}
+  #track{gap:6px 8px;margin-top:6px}#track label{gap:8px;font-size:14px}#secs{width:90px}
+}
+@media(max-width:700px) and (pointer:fine){.side{scrollbar-width:thin;scrollbar-color:var(--soft) transparent}}
+@media(max-width:374px){#tabs button{padding:0 4px;font-size:13px}#p-colour .tints button{padding:0 8px}#p-colour .tints input{width:32px}#plain{width:32px}#secs{width:44px}#track label{gap:6px}#track button{padding:0 7px}}
 .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 button{font:600 16px/1 inherit;font-family:inherit;color:var(--ink);background:none;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 16px;cursor:pointer}
 .seg button{border:0;border-radius:0}
@@ -113,7 +134,7 @@ h1{font-size:clamp(30px,3vw,42px)}
 .go:hover{background:#f3bd92}
 a:focus-visible{outline:2px solid var(--skin);outline-offset:3px;border-radius:4px}
 #still{position:absolute;inset:0;margin:auto;width:min(92%,560px);height:80%;object-fit:contain}
-.off #faces,.off #talk,.off #moves,.off #track,.off .bar{display:none}
+.off #tabs,.off #panel{display:none}
 @media(max-width:1179px){
   #intro{position:static;transform:none;width:auto;flex-basis:100%;text-align:center;padding:2px 0 4px}
   #intro p,#intro .go{display:none}
@@ -176,70 +197,85 @@ footer a{display:inline-flex;align-items:center;min-height:44px}
     <p>Give your AI agent a natural human face, or use it for anything else. It looks around, thinks, laughs and moves its lips in 42 languages. Program it in JavaScript, Swift, Kotlin, Java, C#, Dart, Rust, Python or C++.</p>
     <a class="go" href="#agent">Meet her as an agent</a></div>
 </header>
-<div id="stage" class="mono"><div id="face"></div><svg id="draw" hidden aria-label="Click to add points, or drag to draw a path for the eyes"><path id="trace"/><g id="dots"></g><circle id="now" r="7"/></svg><span class="n" id="n" role="status">Loading the dots</span></div>
-<div class="faces" id="faces" role="group" aria-label="Expression">
-  <button id="x-auto" data-x="auto" aria-pressed="false">Auto</button>
-  <button id="x-neutral" data-x="neutral" aria-pressed="true">Neutral</button>
-  <button id="x-talk" data-x="talk" aria-pressed="false">Talk</button>
-  <button id="x-smile" data-x="smile" aria-pressed="false">Smile</button>
-  <button id="x-laugh" data-x="laugh" aria-pressed="false">Laugh</button>
-  <button id="x-smirk" data-x="smirk" aria-pressed="false">Smirk</button>
-  <button id="x-cheeky" data-x="cheeky" aria-pressed="false">Cheeky</button>
-  <button id="x-shy" data-x="shy" aria-pressed="false">Shy</button>
-  <button id="x-kiss" data-x="kiss" aria-pressed="false">Kiss</button>
-  <button id="x-surprised" data-x="surprised" aria-pressed="false">Surprised</button>
-  <button id="x-fear" data-x="fear" aria-pressed="false">Fear</button>
-  <button id="x-sad" data-x="sad" aria-pressed="false">Sad</button>
-  <button id="x-pain" data-x="pain" aria-pressed="false">Pain</button>
-  <button id="x-angry" data-x="angry" aria-pressed="false">Angry</button>
-  <button id="x-disgust" data-x="disgust" aria-pressed="false">Disgusted</button>
-  <button id="x-contempt" data-x="contempt" aria-pressed="false">Contempt</button>
-  <button id="x-pout" data-x="pout" aria-pressed="false">Pout</button>
-  <button id="x-thinking" data-x="thinking" aria-pressed="false">Thinking</button>
-  <button id="x-confused" data-x="confused" aria-pressed="false">Confused</button>
-  <button id="x-sceptical" data-x="sceptical" aria-pressed="false">Sceptical</button>
-  <button id="x-bored" data-x="bored" aria-pressed="false">Bored</button>
-  <button id="x-eyeroll" data-x="eyeroll" aria-pressed="false">Eye-roll</button>
-  <button id="x-sleepy" data-x="sleepy" aria-pressed="false">Sleepy</button>
-  <button id="x-yawn" data-x="yawn" aria-pressed="false">Yawn</button>
-  <button id="blink">Blink</button>
-  <button id="wink">Wink</button>
+<div id="stage" class="mono"><div id="face"></div><svg id="draw" hidden aria-label="Click to add points, or drag to draw a path for the eyes"><path id="trace"/><g id="dots"></g><circle id="now" r="7"/></svg><p id="note" role="status"></p><span class="n" id="n" role="status">Loading the dots</span></div>
+<div id="tabs" role="tablist" aria-label="What to try">
+  <button type="button" role="tab" id="t-faces" data-t="faces" aria-controls="p-faces" aria-selected="true" tabindex="0">Expression</button>
+  <button type="button" role="tab" id="t-talk" data-t="talk" aria-controls="p-talk" aria-selected="false" tabindex="-1">Talk</button>
+  <button type="button" role="tab" id="t-moves" data-t="moves" aria-controls="p-moves" aria-selected="false" tabindex="-1">Animations</button>
+  <button type="button" role="tab" id="t-eyes" data-t="eyes" aria-controls="p-eyes" aria-selected="false" tabindex="-1">Eyes &amp; head</button>
+  <button type="button" role="tab" id="t-colour" data-t="colour" aria-controls="p-colour" aria-selected="false" tabindex="-1">Colour</button>
 </div>
-<div id="moves" role="group" aria-label="Dot animations" hidden></div>
-<div id="talk" hidden>
-  <form id="line">
-    <input id="words" type="text" maxlength="400" aria-label="What to say" dir="auto" value="Hello! I am a face made of thousands of dots.">
-    <select id="lang" aria-label="Language">
-      <option value="en">English</option><option value="ipa">IPA (any language)</option>
-    </select>
-    <button id="say">Say it</button>
-  </form>
-  <p id="note" role="status"></p>
-  <div class="faces" id="shapes" role="group" aria-label="Mouth shapes"></div>
-</div>
-<div id="track" hidden>
-  <p id="tip" role="status"></p>
-  <div class="seg" role="group" aria-label="How the eyes move along the path">
-    <button id="p-curve" data-p="curve" aria-pressed="true">Smooth</button>
-    <button id="p-line" data-p="line" aria-pressed="false">Straight</button>
-    <button id="p-jump" data-p="jump" aria-pressed="false">Jump</button>
+<div id="panel">
+  <div class="pane" id="p-faces" role="tabpanel" aria-labelledby="t-faces">
+    <div class="side"><div class="chips long" id="faces">
+      <button id="x-auto" data-x="auto" aria-pressed="false">Auto</button>
+      <button id="x-neutral" data-x="neutral" aria-pressed="true">Neutral</button>
+      <button id="x-smile" data-x="smile" aria-pressed="false">Smile</button>
+      <button id="x-laugh" data-x="laugh" aria-pressed="false">Laugh</button>
+      <button id="x-smirk" data-x="smirk" aria-pressed="false">Smirk</button>
+      <button id="x-cheeky" data-x="cheeky" aria-pressed="false">Cheeky</button>
+      <button id="x-shy" data-x="shy" aria-pressed="false">Shy</button>
+      <button id="x-kiss" data-x="kiss" aria-pressed="false">Kiss</button>
+      <button id="x-surprised" data-x="surprised" aria-pressed="false">Surprised</button>
+      <button id="x-fear" data-x="fear" aria-pressed="false">Fear</button>
+      <button id="x-sad" data-x="sad" aria-pressed="false">Sad</button>
+      <button id="x-pain" data-x="pain" aria-pressed="false">Pain</button>
+      <button id="x-angry" data-x="angry" aria-pressed="false">Angry</button>
+      <button id="x-disgust" data-x="disgust" aria-pressed="false">Disgusted</button>
+      <button id="x-contempt" data-x="contempt" aria-pressed="false">Contempt</button>
+      <button id="x-pout" data-x="pout" aria-pressed="false">Pout</button>
+      <button id="x-thinking" data-x="thinking" aria-pressed="false">Thinking</button>
+      <button id="x-confused" data-x="confused" aria-pressed="false">Confused</button>
+      <button id="x-sceptical" data-x="sceptical" aria-pressed="false">Sceptical</button>
+      <button id="x-bored" data-x="bored" aria-pressed="false">Bored</button>
+      <button id="x-eyeroll" data-x="eyeroll" aria-pressed="false">Eye-roll</button>
+      <button id="x-sleepy" data-x="sleepy" aria-pressed="false">Sleepy</button>
+      <button id="x-yawn" data-x="yawn" aria-pressed="false">Yawn</button>
+      <button id="blink">Blink</button>
+      <button id="wink">Wink</button>
+    </div></div>
   </div>
-  <label for="secs">Round <input id="secs" type="range" min="1" max="15" step="0.5" value="6"><output id="secs-now" for="secs">6 s</output></label>
-  <button id="wipe">Clear</button>
-  <button id="copy">Copy code</button>
-</div>
-<div class="bar">
-  <div class="seg tints" role="group" aria-label="Colouring">
-    <span><button id="m-mono" data-m="mono" aria-pressed="true">Mono</button><input type="color" id="c-mono" data-c="mono" aria-label="Mono colour" title="Colour of the dots"></span>
-    <button id="m-photo" data-m="photo" aria-pressed="false">Photo</button>
-    <span><button id="m-depth" data-m="depth" aria-pressed="false">Depth</button><input type="color" id="c-near" data-c="near" aria-label="Depth colour, near" title="Closest dots"><input type="color" id="c-far" data-c="far" aria-label="Depth colour, far" title="Furthest dots"></span>
-    <button id="plain" aria-label="Reset colours" title="Reset colours" disabled><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 9a5.8 5.8 0 1 0 1.9-4.3L3 6.6M3 2.8v3.8h3.8"/></svg></button>
+  <div class="pane" id="p-talk" role="tabpanel" aria-labelledby="t-talk" hidden>
+    <form id="line">
+      <input id="words" type="text" maxlength="400" aria-label="What to say" dir="auto" value="Hello! I am a face made of thousands of dots.">
+      <select id="lang" aria-label="Language">
+        <option value="en">English</option><option value="ipa">IPA (any language)</option>
+      </select>
+      <button id="say">Say it</button>
+    </form>
+    <div class="side"><div class="chips long" id="shapes" role="group" aria-label="Mouth shapes"></div></div>
   </div>
-  <button id="more" aria-pressed="false" aria-controls="moves">Animations</button>
-  <button id="mouse" aria-pressed="false">Follow mouse</button>
-  <button id="route" aria-pressed="false">Eye path</button>
-  <button id="idle" aria-pressed="true">Natural moves</button>
-  <button id="sway" aria-pressed="true">Sway</button>
+  <div class="pane" id="p-moves" role="tabpanel" aria-labelledby="t-moves" hidden>
+    <div class="side" id="moves"></div>
+  </div>
+  <div class="pane" id="p-eyes" role="tabpanel" aria-labelledby="t-eyes" hidden>
+    <div class="chips">
+      <button id="mouse" aria-pressed="false">Follow mouse</button>
+      <button id="route" aria-pressed="false">Eye path</button>
+      <button id="idle" aria-pressed="true">Natural moves</button>
+      <button id="sway" aria-pressed="true">Sway</button>
+    </div>
+    <p id="hint">Drag the face to turn her head.</p>
+    <div id="track" hidden>
+      <div class="seg" role="group" aria-label="How the eyes move along the path">
+        <button id="p-curve" data-p="curve" aria-pressed="true">Smooth</button>
+        <button id="p-line" data-p="line" aria-pressed="false">Straight</button>
+        <button id="p-jump" data-p="jump" aria-pressed="false">Jump</button>
+      </div>
+      <label for="secs">Round <input id="secs" type="range" min="1" max="15" step="0.5" value="6"><output id="secs-now" for="secs">6 s</output></label>
+      <button id="wipe">Clear</button>
+      <button id="copy">Copy code</button>
+    </div>
+  </div>
+  <div class="pane" id="p-colour" role="tabpanel" aria-labelledby="t-colour" hidden>
+    <div class="seg tints" role="group" aria-label="Colouring">
+      <span><button id="m-mono" data-m="mono" aria-pressed="true">Mono</button><input type="color" id="c-mono" data-c="mono" aria-label="Mono colour" title="Colour of the dots"></span>
+      <button id="m-photo" data-m="photo" aria-pressed="false">Photo</button>
+      <span><button id="m-depth" data-m="depth" aria-pressed="false">Depth</button><input type="color" id="c-near" data-c="near" aria-label="Depth colour, near" title="Closest dots"><input type="color" id="c-far" data-c="far" aria-label="Depth colour, far" title="Furthest dots"></span>
+      <button id="plain" aria-label="Reset colours" title="Reset colours" disabled><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 9a5.8 5.8 0 1 0 1.9-4.3L3 6.6M3 2.8v3.8h3.8"/></svg></button>
+    </div>
+    <p>Click a circle to choose your own colour.</p>
+  </div>
 </div>
 </div>
 
@@ -440,20 +476,25 @@ const player = new Player(await read(face.masc));</code></pre>
       i.addEventListener('input', () => { view.set({ [i.dataset.c]: i.value }); changed(); });
     });
     $('plain').addEventListener('click', () => { tints.forEach((i, k) => { i.value = first[k]; view.set({ [i.dataset.c]: first[k] }); }); changed(); });
-    choose('x', name => { $('talk').hidden = name !== 'talk'; release(); note(''); view.viseme(null); if (name === 'auto' || name === 'talk') view.demo(name); else view.express(name); });
+    choose('x', name => { release(); note(''); view.viseme(null); if (name === 'auto') view.demo(name); else view.express(name); });
     // talking panel
     const note = text => { $('note').textContent = text; };
     const release = () => document.querySelectorAll('[data-v]').forEach(x => x.setAttribute('aria-pressed', false));
     $('shapes').append(...Mascaron.visemes.map(v => {
       const b = document.createElement('button');
       b.id = 'v-' + v.id; b.dataset.v = v.id; b.textContent = v.id + '  ' + v.ipa; b.setAttribute('aria-pressed', false);
-      b.addEventListener('click', () => { release(); b.setAttribute('aria-pressed', true); note('Holding shape ' + v.id); view.viseme(v.id); });
+      b.addEventListener('click', () => {
+        const on = b.getAttribute('aria-pressed') !== 'true';
+        release(); b.setAttribute('aria-pressed', on); note(on ? 'Holding shape ' + v.id : ''); view.viseme(on ? v.id : null);
+      });
       return b;
     }));
     const say = () => {
       release();
       const text = $('words').value.trim(), lang = $('lang').value;
       if (!text) return;
+      back();
+      if ($('x-auto').getAttribute('aria-pressed') === 'true') { view.stop(); $('x-neutral').click(); }   // the tour would talk over it
       try {
         const ipa = lang === 'ipa' ? text : Mascaron.ipa(text, lang);
         note(ipa); view.mime(ipa, { lang: 'ipa' });
@@ -478,8 +519,7 @@ const player = new Player(await read(face.masc));</code></pre>
     $('lang').addEventListener('change', () => pick($('lang').value));
     $('langs').addEventListener('click', e => {
       const b = e.target.closest('[data-l]'); if (!b) return;
-      document.querySelectorAll('[data-x]').forEach(x => x.setAttribute('aria-pressed', x.id === 'x-talk'));
-      view.stop(); view.express('smile'); $('talk').hidden = false; $('demo').scrollIntoView(); pick(b.dataset.l);
+      view.stop(); $('x-smile').click(); open('talk'); $('demo').scrollIntoView(); pick(b.dataset.l);
     });
     $('blink').addEventListener('click', () => view.blink());
     $('wink').addEventListener('click', () => view.wink());
@@ -505,15 +545,23 @@ const player = new Player(await read(face.masc));</code></pre>
     };
     for (const g of ['enter', 'exit', 'fun']) {
       const row = document.createElement('div'), label = document.createElement('span');
-      row.className = 'faces'; label.textContent = title(g); row.append(label, ...Mascaron.animations[g].map(button)); $('moves').append(row);
+      row.className = 'row'; label.textContent = title(g); row.setAttribute('role', 'group'); row.setAttribute('aria-label', title(g)); row.append(label, ...Mascaron.animations[g].map(button)); $('moves').append(row);
     }
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { const p = document.createElement('p'); p.textContent = 'Your system asks for less motion, so Enter and Exit are short fades and Fun is off.'; $('moves').append(p); }
-    $('more').addEventListener('click', e => {
-      const on = $('moves').hidden;
-      $('moves').hidden = !on; e.currentTarget.setAttribute('aria-pressed', on); document.body.classList.toggle('moves', on);
-    });
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { const p = document.createElement('p'); p.textContent = 'Your system asks for less motion, so Enter and Exit are short fades and Fun is off.'; $('p-moves').append(p); }
     // anything else that needs the face brings it back
-    $('demo').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.dataset.a && (b.id !== 'more' || !$('moves').hidden) && view.gone) view.enter('gather', { duration: 1.2 }); }, true);
+    const back = () => { if (view.gone) view.enter('gather', { duration: 1.2 }); };
+    $('demo').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.dataset.a && !b.dataset.t) back(); }, true);
+
+    // tabs: they change the controls and leave the face alone, except that Talk says its line
+    const tabs = [...document.querySelectorAll('[data-t]')];
+    const open = name => {
+      tabs.forEach(t => { const on = t.dataset.t === name; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; $('p-' + t.dataset.t).hidden = !on; });
+      note(''); drawing();
+    };
+    tabs.forEach((t, i) => {
+      t.addEventListener('click', () => { if (t.getAttribute('aria-selected') === 'true') return; open(t.dataset.t); if (t.dataset.t === 'talk') say(); });
+      t.addEventListener('keydown', e => { const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: -1 }[e.key]; if (to === undefined) return; e.preventDefault(); tabs.at(to % tabs.length).focus(); });
+    });
 
     // eyes: follow the mouse, or a path you draw
     if (matchMedia('(hover: none)').matches) $('mouse').textContent = 'Follow finger';
@@ -521,16 +569,22 @@ const player = new Player(await read(face.masc));</code></pre>
     const still = () => { press('sway', false); view.set({ sway: false }); view.rotate(0, 0, true); };   // face the front, so the eyes have the stage
     const eyes = mode => {
       press('mouse', mode === 'mouse'); press('route', mode === 'route');
-      document.body.classList.toggle('route', mode === 'route');
-      $('draw').toggleAttribute('hidden', mode !== 'route'); $('track').hidden = mode !== 'route';
+      $('track').hidden = mode !== 'route'; $('hint').hidden = mode === 'route'; note(''); drawing();
       if (mode) still();
-      if (mode === 'mouse') view.follow('pointer'); else if (mode === 'route') { tip(); run(); show(); } else view.follow(null);
+      if (mode === 'mouse') view.follow('pointer'); else if (mode === 'route') run(); else view.follow(null);
     };
     $('mouse').addEventListener('click', e => eyes(e.currentTarget.getAttribute('aria-pressed') === 'true' ? null : 'mouse'));
     $('route').addEventListener('click', e => eyes(e.currentTarget.getAttribute('aria-pressed') === 'true' ? null : 'route'));
 
+    // the path is on the picture only while its controls are open. Her eyes keep following it
+    const drawing = () => {
+      const on = !$('track').hidden && !$('p-eyes').hidden, was = !$('draw').hasAttribute('hidden');
+      $('draw').toggleAttribute('hidden', !on);
+      if (on) { tip(); sketch(); if (!was) show(); }
+    };
+
     let points = [[0, 0.1], [0.45, 0.75], [0.8, 0.1], [0.45, -0.55], [0, 0.1], [-0.45, 0.75], [-0.8, 0.1], [-0.45, -0.55]], made = 'example', how = 'curve';
-    const tip = text => { $('tip').textContent = text || 'Click the picture to add points, or drag to draw. This figure eight is an example.'; };
+    const tip = text => { note(text || 'Click the picture to add points, or drag to draw.' + (made === 'example' ? ' This figure eight is an example.' : '')); };
     const settings = () => ({ duration: +$('secs').value, move: how });
     const run = () => { $('secs-now').textContent = $('secs').value + ' s'; if (points.length) view.follow(points, settings()); else view.follow(null); sketch(); };
     const px = p => { const b = $('draw').getBoundingClientRect(); return [(p[0] + 1) / 2 * b.width, (1 - p[1]) / 2 * b.height]; };
@@ -574,7 +628,7 @@ const player = new Player(await read(face.masc));</code></pre>
       if (!points.length) return tip('There is no path to copy yet.');
       try { await navigator.clipboard.writeText(code); tip('Copied. Paste it into your page.'); } catch { tip(code); }
     });
-    const fit = new ResizeObserver(() => { if (!$('track').hidden) sketch(); }); fit.observe($('stage'));
+    const fit = new ResizeObserver(() => { if (!$('draw').hasAttribute('hidden')) sketch(); }); fit.observe($('stage'));
     const seen = new IntersectionObserver(([e]) => { if (e.isIntersecting === !resting) return; resting = !resting; if (resting) view.pause(); else view.resume(); }); seen.observe($('stage'));   // rest while out of sight
   }
 
