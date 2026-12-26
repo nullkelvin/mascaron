@@ -135,21 +135,39 @@ header .gh:hover{text-decoration:none;border-color:var(--skin)}
 .gh svg{color:var(--skin);flex:none}
 header .gh b{font-size:15px;margin:0;font-variant-numeric:tabular-nums}
 #intro{position:absolute;left:24px;top:50%;transform:translateY(-54%);width:min(330px,calc(50vw - 300px));z-index:1;pointer-events:none}
-#intro a{pointer-events:auto}
+#intro a,#intro button{pointer-events:auto}
 h1{font-size:clamp(30px,3vw,42px)}
 #intro p{margin:14px 0 22px;color:var(--soft);font-size:17px;line-height:1.5}
 .go{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--skin);color:#1d120a;font-weight:600;text-decoration:none}
 .go:hover{background:#f3bd92}
 a:focus-visible{outline:2px solid var(--skin);outline-offset:3px;border-radius:4px}
+/* a visitor's own photo: what the first screen says and offers before, during and after */
+.own{display:flex;flex-wrap:wrap;gap:10px}
+.own button,#mine button{min-height:44px;font-size:16px;white-space:nowrap}
+.own .go{gap:8px;border-color:var(--skin)}
+#own #save{gap:0}
+.own [hidden],#mine[hidden]{display:none}
+#intro .safe{display:flex;gap:8px;align-items:center;margin:14px 0 0;font-size:15px;line-height:1.4}
+.safe svg{flex:none;color:var(--skin)}
+#mine{position:absolute;right:24px;top:50%;transform:translateY(-54%);z-index:1;display:grid;gap:10px;justify-items:start}
+#mine img{width:120px;height:140px;object-fit:cover;border-radius:10px}
+#demo{background:var(--bg)}
+#demo.drop #stage{outline:2px dashed var(--skin);outline-offset:-10px;border-radius:18px}
 #still{position:absolute;inset:0;margin:auto;width:min(92%,560px);height:80%;object-fit:contain}
-.off #tabs,.off #panel{display:none}
+.off #tabs,.off #panel,.off .own,.off .safe{display:none!important}
 @media(max-width:1179px){
   #intro{position:static;transform:none;width:auto;flex-basis:100%;text-align:center;padding:2px 0 4px}
-  #intro p,#intro .go{display:none}
+  #intro p{display:none}
+  #intro p.say{display:block;margin:4px 0 0;font-size:15px}
+  #intro .safe{display:flex;justify-content:center;margin:4px 0 0;font-size:14px}
+  .own{justify-content:center;gap:8px;margin-top:8px}
+  .own button{padding:0 12px;font-size:15px}
+  #mine{position:static;transform:none;display:contents}
+  #mine img,.safe span span,#intro .told{display:none}
   h1{font-size:clamp(20px,3.2vw,30px)}
 }
-@media(max-width:600px){header{padding:8px 16px 2px;gap:0 12px}header a{font-size:15px}.gh span{padding:0 9px}.gh:not(.counted) b{display:none}.far{display:none!important}h1{font-size:19px}}
-@media(max-width:374px){header{gap:0 8px}.gh span{padding:0 7px}}
+@media(max-width:600px){#save span{display:none}.own{gap:6px}.own button:not(#photo){padding:0 9px;font-size:14px}header{padding:8px 16px 2px;gap:0 12px}header a{font-size:15px}.gh span{padding:0 9px}.gh:not(.counted) b{display:none}.far{display:none!important}h1{font-size:19px}}
+@media(max-width:374px){.own{gap:4px}.own button:not(#photo){padding:0 7px;font-size:13px}header{gap:0 8px}.gh span{padding:0 7px}}
 .more{border-top:1px solid var(--line);padding:clamp(48px,7vw,88px) 24px}
 .more>*{max-width:1160px;margin-inline:auto}
 h2{font-size:clamp(26px,2.8vw,36px)}
@@ -210,10 +228,17 @@ footer a{display:inline-flex;align-items:center;min-height:44px}
 <div id="demo">
 <header><b>Mascaron</b><a href="#agent">For AI agents</a><a class="far" href="#languages">Languages</a><a class="far" href="#how">How it works</a><a class="far" href="#use">Make your own</a><a class="gh" id="gh" href="https://github.com/nullkelvin/mascaron" aria-label="Star Mascaron on GitHub"><span>GitHub</span><span class="stars"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 .9l2.2 4.6 5 .7-3.6 3.5.9 5L8 12.3l-4.5 2.4.9-5L.8 6.2l5-.7z"/></svg><b id="stars">Star</b></span></a>
   <div id="intro"><h1>Turn a portrait into a living face of dots</h1>
-    <p>Give your AI agent a natural human face, or use it for anything else. It looks around, thinks, laughs and moves its lips in 42 languages. Program it in JavaScript, Swift, Kotlin, Java, C#, Dart, Rust, Python or C++.</p>
-    <a class="go" href="#agent">Meet her as an agent</a></div>
+    <p id="lead" role="status">Give your AI agent a natural human face. It looks around, laughs and moves its lips in 42 languages.</p>
+    <div class="own" id="own">
+      <button type="button" class="go" id="photo"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 12V3M5.5 6.2 9 2.8l3.5 3.4M3 11.5V15h12v-3.5"/></svg>Try your own photo</button>
+      <button type="button" id="force" hidden>Use it anyway</button>
+      <button type="button" id="cancel" hidden>Cancel</button>
+      <button type="button" class="go" id="save" hidden>Download .masc<span>&nbsp;file</span></button>
+    </div>
+    <p class="safe"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg><span>Your photo stays in your browser.<span> It is never uploaded.</span></span></p>
+    <input type="file" id="file" accept="image/*" hidden></div>
 </header>
-<div id="stage" class="mono"><div id="face"></div><svg id="draw" hidden aria-label="Click to add points, or drag to draw a path for the eyes"><path id="trace"/><g id="dots"></g><circle id="now" r="7"/></svg><div id="caption"><p id="note" role="status"></p><p id="aside" role="status"></p></div><span class="n" id="n" role="status">Loading the dots</span></div>
+<div id="stage" class="mono"><div id="face"></div><svg id="draw" hidden aria-label="Click to add points, or drag to draw a path for the eyes"><path id="trace"/><g id="dots"></g><circle id="now" r="7"/></svg><div id="caption"><p id="note" role="status"></p><p id="aside" role="status"></p></div><span class="n" id="n" role="status">Loading the dots</span><div id="mine" hidden><img id="shot" alt="Your photo"><button type="button" id="another">Another photo</button><button type="button" id="hers">Sample face</button></div></div>
 <div id="tabs" role="tablist" aria-label="What to try">
   <button type="button" role="tab" id="t-faces" data-t="faces" aria-controls="p-faces" aria-selected="true" tabindex="0">Expression</button>
   <button type="button" role="tab" id="t-talk" data-t="talk" aria-controls="p-talk" aria-selected="false" tabindex="-1">Talk</button>
@@ -410,7 +435,7 @@ const player = new Player(await read(face.masc));</code></pre>
 <script>
 {
   const $ = id => document.getElementById(id);
-  const place = () => { const wide = matchMedia('(min-width:1180px)').matches, i = $('intro'); (wide ? $('stage') : document.querySelector('header')).append(i); };
+  const place = () => { const wide = matchMedia('(min-width:1180px)').matches, i = $('intro'); (wide ? $('stage') : document.querySelector('header')).append(i); (wide ? $('stage') : $('own')).append($('mine')); };
   place(); matchMedia('(min-width:1180px)').addEventListener('change', place);
 }
 </script>
@@ -773,6 +798,80 @@ const player = new Player(await read(face.masc));</code></pre>
       try { await navigator.clipboard.writeText(code); tip('Copied. Paste it into your page.'); } catch { tip(code); }
     });
     const fit = new ResizeObserver(() => { if (!$('draw').hasAttribute('hidden')) sketch(); }); fit.observe($('stage'));
+
+    // a visitor's own photo. The maker loads when someone asks for it, and works in this browser: the photo goes nowhere
+    const hello = [document.querySelector('h1').textContent, $('lead').textContent], sample = Object.keys(Mascaron.faces)[0];
+    let maker = null, job = 0, yours = null, before = null, last = null;
+    const ready = () => maker ||= Promise.all([import('./maker/mascaron-maker.js'), import('./masc.js')])
+      .then(async ([m, { faceOf }]) => { await m.use(new URL('maker/mascaron_maker.wasm', location.href)); return { make: m.make, faceOf }; })
+      .catch(err => { maker = null; throw err; });
+    const moves = 'Every button below now moves your face.';
+    // state: 'start', 'busy' or 'done'
+    const tell = (state, title, text, focus) => {
+      const h = document.querySelector('h1'), p = $('lead');
+      h.textContent = title; p.textContent = text; p.classList.toggle('say', text !== hello[1] && text !== moves);
+      document.querySelector('.safe').classList.toggle('told', state === 'done');
+      $('photo').hidden = state !== 'start'; $('cancel').hidden = state !== 'busy'; $('force').hidden = true;
+      $('save').hidden = $('mine').hidden = state !== 'done';
+      if (focus) $(focus).focus({ preventScroll: true });
+    };
+    const rest = focus => yours ? tell('done', `This is you, in ${yours.dots.toLocaleString('en')} dots`, moves, focus) : tell('start', ...hello, focus);
+    const swap = (face, mode) => {   // another face in the same place, with the settings that the buttons show
+      const { mono, near, far } = view.options, on = id => $(id).getAttribute('aria-pressed') === 'true';
+      hush(); eyes(null); view.destroy();
+      view = Mascaron.mount($('face'), { face, mode, mono, near, far, idle: on('idle'), sway: on('sway') });
+      $('m-' + mode).click(); $('x-neutral').click();
+      $('n').textContent = Mascaron.faces[face].count.toLocaleString('en') + ' dots';
+      if (resting) view.pause();
+    };
+    const take = async (photo, options) => {
+      if (!photo) return;
+      const me = ++job; last = photo;
+      tell('busy', 'Making your face', 'This takes a few seconds.', 'cancel');
+      hush(); back(); view.stop(); view.express('thinking');
+      try {
+        const { make, faceOf } = await ready(), made = await make(photo, { name: 'my-face', ...options });
+        const face = await faceOf(made.masc);
+        if (me !== job) return;
+        await Promise.race([view.exit('gather', { duration: 0.8 }), new Promise(go => setTimeout(go, 1200))]);   // a face out of sight never finishes
+        if (me !== job) return;
+        if (!yours) before = document.querySelector('[data-m][aria-pressed=true]').dataset.m;
+        yours = made; Mascaron.faces.you = face;
+        // brows and pupils show the ground, so it has to be darker than the skin
+        const [r, g, b] = [0, 1, 2].map(c => face.colors.filter((_, i) => i % 3 === c).sort((x, y) => x - y)[Math.floor(face.count * 0.7)]);
+        $('demo').style.setProperty('--bg', 0.3 * r + 0.59 * g + 0.11 * b > 95 ? '' : '#030708');
+        URL.revokeObjectURL($('shot').src); $('shot').src = URL.createObjectURL(photo);
+        swap('you', 'photo'); rest('save');
+      } catch (err) {
+        if (me !== job) return;
+        const known = err.name === 'MakerError';
+        if (!known) console.error(err);
+        view.express('neutral'); $('x-neutral').click();
+        tell(yours ? 'done' : 'start', 'That photo didn\u2019t work', known ? err.message : 'The maker didn\u2019t load. Check your connection and try again.', yours ? 'another' : 'photo');
+        $('force').hidden = !(known && err.canForce);
+      }
+    };
+    const choosePhoto = () => { ready().catch(() => {}); $('file').click(); };   // it loads while the visitor looks for a photo
+    $('photo').addEventListener('click', choosePhoto); $('another').addEventListener('click', choosePhoto);
+    $('file').addEventListener('change', e => { take(e.target.files[0]); e.target.value = ''; });
+    $('force').addEventListener('click', () => take(last, { force: true }));
+    $('cancel').addEventListener('click', () => { job++; $('x-neutral').click(); rest(yours ? 'save' : 'photo'); });
+    $('hers').addEventListener('click', () => {
+      job++; yours = null; $('demo').style.removeProperty('--bg'); swap(sample, before); delete Mascaron.faces.you;
+      URL.revokeObjectURL($('shot').src); $('shot').removeAttribute('src'); rest('photo');
+    });
+    $('save').addEventListener('click', () => {
+      const a = document.createElement('a'), url = URL.createObjectURL(new Blob([yours.masc]));
+      a.href = url; a.download = 'my-face.masc'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1e4);
+      note('Downloaded. How to use it is further down, under Make your own.');
+    });
+    const files = e => [...e.dataTransfer?.types || []].includes('Files');
+    let over = 0;
+    $('demo').addEventListener('dragenter', e => { if (files(e)) { over++; $('demo').classList.add('drop'); ready().catch(() => {}); } });
+    $('demo').addEventListener('dragleave', e => { if (files(e) && --over <= 0) { over = 0; $('demo').classList.remove('drop'); } });
+    $('demo').addEventListener('dragover', e => { if (files(e)) e.preventDefault(); });
+    $('demo').addEventListener('drop', e => { if (!files(e)) return; e.preventDefault(); over = 0; $('demo').classList.remove('drop'); take(e.dataTransfer.files[0]); });
+
     const seen = new IntersectionObserver(([e]) => { if (e.isIntersecting === !resting) return; resting = !resting; if (resting) { hush(); view.pause(); } else view.resume(); }); seen.observe($('stage'));   // rest while out of sight
   }
 
