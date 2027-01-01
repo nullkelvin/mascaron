@@ -29,7 +29,6 @@ updates:
     directory: /maker
     schedule: { interval: weekly, day: monday, time: '10:00' }
     cooldown: { default-days: 7 }
-    ignore: [{ dependency-name: sha2 }] # only for the tests
     groups:
       maker: { update-types: [patch] }
 
@@ -81,16 +80,14 @@ updates:
     groups:
       dart: { update-types: [minor, patch] }
 
-  # The Java and Android packages, and the Gradle wrapper. Compose stays at the oldest version apps can use
-  # this library with. Kotlin stays the same as in the Android plugin.
+  # The Java and Android packages, and the Gradle wrapper. Compose stays put: this is a published
+  # library, and the version we declare is the minimum every app that uses it is forced to take.
   - package-ecosystem: gradle
     directory: /players/java
     schedule: { interval: weekly, day: monday, time: '10:00' }
     cooldown: { default-days: 7 }
     ignore:
-      - { dependency-name: androidx.compose.foundation:foundation } # the oldest that apps can use this library with
-      - { dependency-name: androidx.compose* }
-      - { dependency-name: org.jetbrains.kotlin.plugin.compose } # the same as in the Android plugin
-      - { dependency-name: org.jetbrains.kotlin* }
+      - { dependency-name: androidx.compose.foundation:foundation } # published library: this Compose version is the minimum every consuming app is forced to take
+      - { dependency-name: androidx.compose* } # same Compose pin
     groups:
       java: { update-types: [minor, patch] }
