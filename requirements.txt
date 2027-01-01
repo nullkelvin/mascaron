@@ -1,2 +1,2 @@
 wasmtime>=36
-pillow-heif>=0.22
+pillow-heif>=1.8.1
