@@ -5,7 +5,7 @@ updates:
   # The checks on a pull request don't run release.yml, so read what changed for the actions that only it uses
   - package-ecosystem: github-actions
     directory: /
-    schedule: { interval: weekly, time: '10:00' }
+    schedule: { interval: weekly, day: monday, time: '10:00' }
     cooldown: { default-days: 7 }
     groups:
       actions: { update-types: [minor, patch] }
@@ -13,26 +13,84 @@ updates:
   # Cloudflare's tool. Merging this puts the website online again
   - package-ecosystem: npm
     directory: /site
-    schedule: { interval: weekly, time: '10:00' }
+    schedule: { interval: weekly, day: monday, time: '10:00' }
     cooldown: { default-days: 7 }
     groups:
       site: { update-types: [minor, patch] }
 
+  # acorn, used only to rebuild the movement data
+  - package-ecosystem: npm
+    directory: /tools/behaviour
+    schedule: { interval: weekly, day: monday, time: '10:00' }
+    cooldown: { default-days: 7 }
+
   # The maker's libraries. A step like 0.18 to 0.19 is a big one in Rust, although it is called minor
   - package-ecosystem: cargo
     directory: /maker
-    schedule: { interval: weekly, time: '10:00' }
+    schedule: { interval: weekly, day: monday, time: '10:00' }
     cooldown: { default-days: 7 }
     ignore: [{ dependency-name: sha2 }] # only for the tests
     groups:
       maker: { update-types: [patch] }
 
+  # The Rust the maker is built with. A new version can change the generated faces, so this waits for you
+  - package-ecosystem: rust-toolchain
+    directory: /maker
+    schedule: { interval: weekly, day: monday, time: '10:00' }
+    cooldown: { default-days: 7 }
+
   # These come only when a new version is outside the range in Cargo.toml, so they are always big steps.
   # The new version may need a higher rust-version there, which no check tests.
   - package-ecosystem: cargo
-    directories: [/players/rust/egui, /players/rust/iced]
-    schedule: { interval: weekly, time: '10:00' }
+    directories: [/players/rust/egui, /players/rust/iced, /players/rust/slint]
+    schedule: { interval: weekly, day: monday, time: '10:00' }
     cooldown: { default-days: 7 }
     groups:
       egui: { patterns: [egui, eframe] }
       iced: { patterns: [iced, iced_widget] }
+
+  # The Python maker, and setuptools which builds it
+  - package-ecosystem: pip
+    directory: /
+    schedule: { interval: weekly, day: monday, time: '10:00' }
+    cooldown: { default-days: 7 }
+    groups:
+      python: { update-types: [minor, patch] }
+
+  # The Python player
+  - package-ecosystem: pip
+    directory: /players/python
+    schedule: { interval: weekly, day: monday, time: '10:00' }
+    cooldown: { default-days: 7 }
+    groups:
+      player: { update-types: [minor, patch] }
+
+  # Only to make language files. No player needs these.
+  - package-ecosystem: pip
+    directory: /tools/languages
+    schedule: { interval: weekly, day: monday, time: '10:00' }
+    cooldown: { default-days: 7 }
+    groups:
+      languages: { update-types: [minor, patch] }
+
+  # The Dart maker and the Flutter player. Their lock files stay out of git, as Dart asks for packages
+  - package-ecosystem: pub
+    directories: [/maker/dart, /players/dart]
+    schedule: { interval: weekly, day: monday, time: '10:00' }
+    cooldown: { default-days: 7 }
+    groups:
+      dart: { update-types: [minor, patch] }
+
+  # The Java and Android packages, and the Gradle wrapper. Compose stays at the oldest version apps can use
+  # this library with. Kotlin stays the same as in the Android plugin.
+  - package-ecosystem: gradle
+    directory: /players/java
+    schedule: { interval: weekly, day: monday, time: '10:00' }
+    cooldown: { default-days: 7 }
+    ignore:
+      - { dependency-name: androidx.compose.foundation:foundation } # the oldest that apps can use this library with
+      - { dependency-name: androidx.compose* }
+      - { dependency-name: org.jetbrains.kotlin.plugin.compose } # the same as in the Android plugin
+      - { dependency-name: org.jetbrains.kotlin* }
+    groups:
+      java: { update-types: [minor, patch] }
