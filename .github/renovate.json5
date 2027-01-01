@@ -14,6 +14,9 @@
   // Only the daily workflow merges, and only small steps of the maker's libraries
   automerge: false,
 
+  // These pyproject files are PEP 621, not Poetry
+  poetry: { enabled: false },
+
   packageRules: [
     // The checks on a pull request don't run release.yml, so read what changed for the actions that only it uses
     {
@@ -93,6 +96,12 @@
     {
       matchManagers: ['gradle'],
       matchPackageNames: ['androidx.compose.foundation:foundation', '/^androidx\\.compose/'],
+      enabled: false,
+    },
+    // Gradle reads the Android ABI list as if it were a Maven coordinate
+    {
+      matchManagers: ['gradle'],
+      matchPackageNames: ['arm64-v8a:armeabi-v7a'],
       enabled: false,
     },
   ],
