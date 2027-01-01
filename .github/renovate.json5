@@ -1,0 +1,168 @@
+{
+  $schema: 'https://docs.renovatebot.com/renovate-schema.json',
+  extends: ['config:recommended'],
+
+  // New versions on Monday morning, UTC. Security fixes come at once and ignore this schedule.
+  timezone: 'UTC',
+  schedule: ['* 9-12 * * 1'],
+  minimumReleaseAge: '7 days',
+
+  dependencyDashboard: { enabled: true },
+  osvVulnerabilityAlerts: true,
+  vulnerabilityAlerts: { enabled: true },
+
+  // Only the daily workflow merges, and only small steps of the maker's libraries
+  automerge: false,
+
+  packageRules: [
+    // The checks on a pull request don't run release.yml, so read what changed for the actions that only it uses
+    {
+      matchManagers: ['github-actions'],
+      matchUpdateTypes: ['minor', 'patch', 'digest'],
+      groupName: 'actions',
+    },
+    // Cloudflare's tool. Merging this puts the website online again
+    {
+      matchManagers: ['npm'],
+      matchFileNames: ['site/package.json'],
+      matchUpdateTypes: ['minor', 'patch'],
+      groupName: 'site',
+    },
+    // The maker's libraries. A step like 0.18 to 0.19 is a big one in Rust, although it is called minor
+    {
+      matchManagers: ['cargo'],
+      matchFileNames: ['maker/Cargo.toml', 'maker/core/Cargo.toml', 'maker/wasm/Cargo.toml'],
+      matchUpdateTypes: ['patch'],
+      groupName: 'maker',
+    },
+    {
+      matchManagers: ['cargo'],
+      matchFileNames: ['players/rust/egui/Cargo.toml'],
+      matchPackageNames: ['egui', 'eframe'],
+      groupName: 'egui',
+    },
+    {
+      matchManagers: ['cargo'],
+      matchFileNames: ['players/rust/iced/Cargo.toml'],
+      matchPackageNames: ['iced', 'iced_widget'],
+      groupName: 'iced',
+    },
+    // The Python maker, and setuptools which builds it
+    {
+      matchManagers: ['pip_requirements', 'pep621'],
+      matchFileNames: ['requirements.txt', 'pyproject.toml'],
+      matchUpdateTypes: ['minor', 'patch'],
+      groupName: 'python',
+    },
+    // The Python player
+    {
+      matchManagers: ['pep621'],
+      matchFileNames: ['players/python/pyproject.toml'],
+      matchUpdateTypes: ['minor', 'patch'],
+      groupName: 'player',
+    },
+    // Only to make language files. No player needs these.
+    {
+      matchManagers: ['pip_requirements'],
+      matchFileNames: ['tools/languages/requirements.txt'],
+      matchUpdateTypes: ['minor', 'patch'],
+      groupName: 'languages',
+    },
+    // The Dart maker and the Flutter player
+    {
+      matchManagers: ['pub'],
+      matchUpdateTypes: ['minor', 'patch'],
+      groupName: 'dart',
+    },
+    // The Java and Android packages, and the Gradle wrapper
+    {
+      matchManagers: ['gradle', 'gradle-wrapper'],
+      matchUpdateTypes: ['minor', 'patch'],
+      groupName: 'java',
+    },
+    // Google's Maven repository, for the Android and Compose packages
+    {
+      matchDatasources: ['maven'],
+      registryUrls: [
+        'https://repo.maven.apache.org/maven2/',
+        'https://dl.google.com/dl/android/maven2/',
+        'https://plugins.gradle.org/m2/',
+      ],
+    },
+    // players/java is a published library, and the Compose version it declares is the minimum forced on every consuming app
+    {
+      matchManagers: ['gradle'],
+      matchPackageNames: ['androidx.compose.foundation:foundation', '/^androidx\\.compose/'],
+      enabled: false,
+    },
+  ],
+
+  customDatasources: {
+    // Stable Android API levels from Google's SDK repository, such as 36
+    'android-platforms': {
+      defaultRegistryUrlTemplate: 'https://dl.google.com/android/repository/repository2-3.xml',
+      format: 'plain',
+      transformTemplates: [
+        '{"releases": [$distinct(releases.$match(version, /path="platforms;android-(\\d+)(?:\\.0)?"/).groups[0]).{"version": $}]}',
+      ],
+    },
+    // NDK releases from the same repository, such as 28.2.13676358
+    'android-ndk': {
+      defaultRegistryUrlTemplate: 'https://dl.google.com/android/repository/repository2-3.xml',
+      format: 'plain',
+      transformTemplates: [
+        '{"releases": [$distinct(releases.$match(version, /path="ndk;([0-9]+\\.[0-9]+\\.[0-9]+)"/).groups[0]).{"version": $}]}',
+      ],
+    },
+  },
+
+  customManagers: [
+    // binaryen, pinned in the maker build
+    {
+      customType: 'regex',
+      managerFilePatterns: ['/^maker/build\\.sh$/'],
+      matchStrings: ['binaryen@(?<currentValue>[^\\s]+)'],
+      depNameTemplate: 'binaryen',
+      datasourceTemplate: 'npm',
+    },
+    // Android compile SDK, minimum SDK, and the minimum compile SDK written for consumers
+    {
+      customType: 'regex',
+      managerFilePatterns: ['/(^|/)build\\.gradle\\.kts$/'],
+      matchStrings: [
+        'compileSdk = (?<currentValue>\\d+)',
+        'minSdk = (?<currentValue>\\d+)',
+        'minCompileSdk = (?<currentValue>\\d+)',
+      ],
+      depNameTemplate: 'android-sdk',
+      datasourceTemplate: 'custom.android-platforms',
+      versioningTemplate: 'loose',
+    },
+    // The NDK the Android maker is built with
+    {
+      customType: 'regex',
+      managerFilePatterns: ['/^maker/android/build\\.gradle\\.kts$/'],
+      matchStrings: ['ndkVersion = "(?<currentValue>[^"]+)"'],
+      depNameTemplate: 'android-ndk',
+      datasourceTemplate: 'custom.android-ndk',
+      versioningTemplate: 'loose',
+    },
+    // Python used by the checks. The workflows ask uv for 3.12
+    {
+      customType: 'regex',
+      managerFilePatterns: ['/^\\.github/workflows/check\\.yml$/'],
+      matchStrings: ['--python (?<currentValue>\\d+\\.\\d+)'],
+      depNameTemplate: 'python',
+      datasourceTemplate: 'python-version',
+      versioningTemplate: 'python',
+    },
+    // pytest and scipy, installed inline for the maker checks
+    {
+      customType: 'regex',
+      managerFilePatterns: ['/^\\.github/workflows/check\\.yml$/'],
+      matchStrings: ['(?<depName>pytest|scipy)==(?<currentValue>[^\\s]+)'],
+      datasourceTemplate: 'pypi',
+      versioningTemplate: 'pep440',
+    },
+  ],
+}

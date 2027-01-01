@@ -23,9 +23,9 @@ jobs:
       - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
       - run: maker/build.sh
       - name: The WebAssembly file and the C code in git must be what the Rust code gives
-        if: github.event.pull_request.user.login != 'dependabot[bot]' # dependabot.yml updates them after the merge
+        if: github.event.pull_request.user.login != 'renovate[bot]' # renovate.yml updates them after the merge
         run: git diff --exit-code --stat -- maker/c src/mascaron/data
-      - run: uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -r requirements.txt pytest scipy
+      - run: uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -r requirements.txt pytest==9.2.0 scipy==1.18.1
       - run: PYTHON=$PWD/.venv/bin/python maker/check.sh rust js python cpp csharp java dart
 
   players:
