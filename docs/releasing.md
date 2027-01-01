@@ -17,9 +17,9 @@ Swift and C++ need no registry: people get them straight from the tag. That is w
 
 ## Updates from Dependabot
 
-[Dependabot](../.github/dependabot.yml) looks for new versions once a week. For the maker's libraries the rest goes by itself: once a day, [dependabot.yml](../.github/workflows/dependabot.yml) merges the pull requests that passed all checks, builds the maker again and releases the next patch version, with whatever else is on `main`.
+[Dependabot](../.github/dependabot.yml) looks for new versions on Mondays. For the maker's libraries the rest goes by itself: once a day, [dependabot.yml](../.github/workflows/dependabot.yml) merges the pull requests that passed all checks, builds the maker again and releases the next patch version, with whatever else is on `main`.
 
-Everything else waits for you: actions, the website's tool, the Rust widgets, and big steps of the maker's libraries. Big are major versions, and in Rust also steps like 0.18 to 0.19. After you merge a big step for the maker, the check on `main` fails until the next run builds and releases it. *Actions*, *Dependabot*, *Run workflow* does that at once.
+Everything else waits for you: actions, the website's tool, the other languages' packages, the Rust widgets, the Rust the maker is built with, and big steps of the maker's libraries. Big are major versions, and in Rust also steps like 0.18 to 0.19. After you merge a big step for the maker, the check on `main` fails until the next run builds and releases it. *Actions*, *Dependabot*, *Run workflow* does that at once.
 
 The checks build every package, but can't try the sign-in and the upload. If those break, the release stops there: see *If something fails*.
 
