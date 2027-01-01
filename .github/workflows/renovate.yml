@@ -1,11 +1,11 @@
 # Once a day: merges newer versions of the maker's libraries that passed all checks, builds the maker again and releases the next
-# patch version. Big steps, and everything else from Dependabot, wait for you: docs/releasing.md
-name: Dependabot
+# patch version. Big steps, and everything else from Renovate, wait for you: docs/releasing.md
+name: Renovate
 on:
   schedule: [{ cron: '7 10 * * *' }]
   workflow_dispatch:
 permissions: {}
-concurrency: { group: dependabot }
+concurrency: { group: renovate }
 
 jobs:
   # Runs code from the libraries, so it may only read
@@ -21,11 +21,11 @@ jobs:
         with: { fetch-depth: 0 }
       - id: pick
         run: |
-          pulls=$(tools/release/dependabot.sh pick)
+          pulls=$(tools/release/renovate.sh pick)
           printf 'pulls<<END\n%s\nEND\n' "$pulls" | tee -a "$GITHUB_OUTPUT"
         env: { GH_TOKEN: '${{ github.token }}' }
       - id: merge
-        run: tools/release/dependabot.sh merge
+        run: tools/release/renovate.sh merge
         env: { PULLS: '${{ steps.pick.outputs.pulls }}' }
       - run: maker/build.sh
         if: steps.merge.outputs.version
@@ -42,7 +42,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { fetch-depth: 0 }
-      - run: tools/release/dependabot.sh merge
+      - run: tools/release/renovate.sh merge
         env: { PULLS: '${{ needs.build.outputs.pulls }}' }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: maker, path: '${{ runner.temp }}/maker' }
